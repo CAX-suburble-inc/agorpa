@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.agorpa" path="/org/gnome/shell/extensions/agorpa/">
+    <key name="stop-shortcut" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;BackSpace']</default>
+      <summary>Stop a closing notice, or move the keyboard to an ask card</summary>
+    </key>
+    <key name="debug" type="b">
+      <default>false</default>
+      <summary>Log window numbers and timings, never titles</summary>
+    </key>
+  </schema>
+</schemalist>

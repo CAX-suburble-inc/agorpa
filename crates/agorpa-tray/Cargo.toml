@@ -1,0 +1,32 @@
+[package]
+name = "agorpa-tray"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Windows only: the tray icon, the cards and the Stop hotkey (the stand-in for the GNOME
+# top-bar helper). Raw Win32, no GUI toolkit, so it stays tiny. On Linux it is a stub.
+[target.'cfg(windows)'.dependencies]
+agorpa-core = { path = "../agorpa-core" }
+agorpa-link = { path = "../agorpa-link" }
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p", "proxy"] }
+tokio = { version = "1", default-features = false, features = ["rt", "time", "sync", "macros"] }
+futures-util = { version = "0.3", default-features = false }
+png = { version = "0.18", default-features = false }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Windows exe icon and version info (build.rs, brand/winres.rs). Only used when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

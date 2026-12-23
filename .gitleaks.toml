@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+# The Chrome extension's public key, which gives it a fixed ID. It is not a secret:
+# the private half was never saved. Only this value, in this file, for this one rule.
+[[allowlists]]
+description = "AGORPA extension public key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^chrome-helper/manifest\.json$''']
+regexes = ['''^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsWpvEhOOLCNKA0UJCHsX1J0hEpNcjk9pdNfMU\+v0tShMSzgaoTl\+IfWqU3GDufWy8KC2jziQxZideshvJbrhfSuSuxwMeiZawx4ImOCpbqQT1sWOkIXwR4Ci7yragfFl/xl/JEgm1fnycH1ZiTV/fNmzgG1l7aQiIzywQ4ZZ5OnEdkYf6UG4Lt9DoZ0gzShcM7PP6XnUxE6sWLLY0W2nWrghFUFvSUoGgK1eOkynJr\+drX1KZOk6IixAajdAZH6jYzJWel/uXqgC8DDtAZESwRKG1cnvMKit3gtWOmPpKh2q9ITN6qked7hQ\+8PMLuQ9\+AMTY7cpwfimno72dZGihQIDAQAB$''']

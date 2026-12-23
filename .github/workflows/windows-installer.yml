@@ -1,0 +1,47 @@
+# WP13: the Windows installer is built and tested on a real Windows runner: silent install,
+# every file and registry value checked, silent uninstall, nothing left behind.
+name: windows-installer
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: packaging/release-build.sh
+        shell: bash
+      - name: NSIS (the runner image has it; install only if missing)
+        shell: pwsh
+        run: |
+          $m = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $m) { choco install nsis -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' } }
+          else { & $m /VERSION }
+      - name: Third-party notices
+        shell: pwsh
+        run: |
+          python -I packaging/third-party.py . target/THIRD-PARTY.txt x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'third-party.py failed' }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          # Once the tray crate exists (merged), its program is required in the installer.
+          $tray = Test-Path crates/agorpa-tray
+          if ($tray) { packaging/windows/build-installer.ps1 -BinDir target/release -ThirdParty target/THIRD-PARTY.txt -RequireTray }
+          else { packaging/windows/build-installer.ps1 -BinDir target/release -ThirdParty target/THIRD-PARTY.txt }
+          if (-not $?) { throw 'build-installer failed' }
+          "EXPECT_TRAY=$tray" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      # No artifact upload: in a public repository anyone could download the paid installer.
+      - name: Silent install, check, upgrade, uninstall
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem target/windows/agorpa-setup-*.exe).FullName
+          if ($env:EXPECT_TRAY -eq 'True') { packaging/windows/test-installer.ps1 -Installer $installer -ExpectTray }
+          else { packaging/windows/test-installer.ps1 -Installer $installer }
+          $code = $LASTEXITCODE
+          Write-Host '--- installer log ---'
+          Get-Content "$env:TEMP/agorpa-setup.log" -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }

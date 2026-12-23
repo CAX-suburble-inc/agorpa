@@ -1,0 +1,39 @@
+[package]
+name = "agorpa-chrome-host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+agorpa-core = { path = "../agorpa-core" }
+agorpa-link = { path = "../agorpa-link" }
+futures-util = { version = "0.3", default-features = false }
+serde_json = "1.0.157"
+tokio = { version = "1", default-features = false, features = ["rt", "time", "sync", "macros"] }
+zbus = { version = "6.6", default-features = false, features = ["proxy"] }
+
+[dev-dependencies]
+zbus = { version = "6.6", default-features = false, features = ["proxy", "service"] }
+
+# Linux talks over the session bus on tokio. Windows has no bus: peer-to-peer over a
+# Unix-domain socket, which zbus supports only on its own default runtime (tokio has no
+# Windows Unix sockets).
+[target.'cfg(unix)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+[target.'cfg(windows)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p"] }
+
+# A test tool for the Windows end-to-end test (tests/windows-chrome): a stand-in for the
+# tray program and a reader of the service's test interface. Not shipped, not built by default.
+[features]
+wintest = []
+
+[[bin]]
+name = "agorpa-wintest"
+path = "src/bin/wintest.rs"
+required-features = ["wintest"]
+
+# Windows exe icon and version info (build.rs, brand/winres.rs). Only used when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

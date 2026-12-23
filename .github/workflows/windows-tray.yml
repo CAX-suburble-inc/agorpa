@@ -1,0 +1,27 @@
+name: Windows tray
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# WP13: the tray program (icon, cards that never take focus, Stop hotkey), on a real
+# Windows runner. --selftest needs no service.
+jobs:
+  tray:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo build --locked -p agorpa-tray
+      - run: cargo test --locked -p agorpa-tray
+      # The tray is a Windows-subsystem program, so PowerShell would not wait for it or
+      # show its output: start it, wait, and read what it wrote.
+      - name: Self-test (card never takes focus, hold rules, hotkey, WM_CLOSE)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\debug\agorpa-tray.exe -ArgumentList '--selftest' `
+            -Wait -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Get-Content out.txt, err.txt
+          if ($p.ExitCode -ne 0) { throw "agorpa-tray --selftest exited with $($p.ExitCode)" }
+          if (-not (Select-String -Path out.txt -Pattern 'selftest: OK' -Quiet)) { throw "no OK line from the self-test" }

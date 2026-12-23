@@ -1,0 +1,41 @@
+# AGORPA by CAX: End-user licence agreement and terms of use
+Version 1.0 (draft). Last updated: 2026-12-23.
+This agreement is between you and Caris Antony K E, trading as CAX ("CAX", "we"). CAX is a trading name, not a registered company. It covers the AGORPA program, its Chrome extension, its helpers and any updates (together "AGORPA"). By installing or using AGORPA you accept it. If you do not accept it, do not install AGORPA, and ask for a refund as described on the refunds page.
+## 1. A licence, not a sale
+CAX owns AGORPA and all rights in it. You are not buying the software, you are buying a licence to use it. We give you a personal, non-exclusive, non-transferable licence to install and use AGORPA, as long as you follow this agreement.
+## 2. What you can do
+- Install and use AGORPA on your own computers, up to 3 at the same time, for personal or work use. Both the Linux and the Windows version are covered by one purchase.
+- Make backup copies of the installer for your own use.
+- Use the Chrome extension with the program on the same computer.
+## 3. What you cannot do
+- Sell, rent, lend, share, upload or give AGORPA or your copy of the installer to other people.
+- Copy or modify AGORPA, or build something from it, except as these terms allow.
+- Reverse engineer, decompile or take AGORPA apart, except to the extent the law of your country says you may, in spite of this clause.
+- Remove or hide our copyright notices, the "Made with Slint" credit or the open-source notices.
+- Use AGORPA to break the law or to harm other people's computers.
+Rules about the open-source parts are in section 10. The published source code is covered by the LICENSE file in its repository.
+## 4. Updates
+We may release updates and fixes. Updates are covered by this agreement unless they come with their own terms. AGORPA does not update itself and does not connect to the internet; you choose when to install an update from itch.io. We are not required to provide updates, new features or support for any particular time, but we will try to fix real problems that are reported to us.
+## 5. Closing apps: please read this
+AGORPA's job is to free memory by closing idle apps and putting idle browser tabs to sleep. This can lose work if something goes wrong. So that you can judge the risk, here is what AGORPA does:
+- Acting is off until you switch it on. Until then AGORPA only watches.
+- By default AGORPA asks you first. Nothing is closed without your answer, unless you choose a setting that lets AGORPA act on its own.
+- It closes only apps on its allow list, and only in the polite way an app can be asked to close, the same as pressing its close button. It never force-kills a program.
+- It tries to leave alone apps that show unsaved work, play sound, were just used, or show a dialog. It cannot see inside every program, so this is a best effort, not a promise.
+- You can switch acting off at any time, and "Never close this" on any app is respected.
+You use AGORPA at your own risk. Keep your own backups and save your work.
+## 6. Your data
+AGORPA works on your computer and sends nothing anywhere. What it reads and keeps is described on the privacy page of our website. That page is part of this agreement.
+## 7. No warranty
+AGORPA is provided "as is" and "as available". As far as the law allows, we give no warranty that it will be error-free, always work with your computer or your apps, or save you any amount of memory. We do not promise that it is fit for any particular purpose, except where the law gives you rights that cannot be taken away.
+## 8. Limits of our responsibility
+As far as the law allows, CAX is not responsible for lost data, lost profit, lost time or indirect damage that comes from using AGORPA, even if we were told it could happen. As far as the law allows, our total responsibility to you for everything connected with AGORPA is limited to the price you paid for it.
+Nothing in this agreement limits or excludes anything that cannot lawfully be limited or excluded. This includes death or injury caused by negligence, fraud, and the rights you have as a consumer under the laws of the place where you live (for example in the European Union, the United Kingdom, Australia, Canada and elsewhere). Where those laws give you a right that is stronger than this agreement, the law wins.
+## 9. Ending the agreement
+You can stop at any time by uninstalling AGORPA. We may end your licence if you seriously break this agreement and do not fix it after we tell you. When the agreement ends, you stop using AGORPA and delete your copies. Sections 3, 7, 8, 9 and 11 continue to apply. A refund (see the refunds page) also ends your licence.
+## 10. Third-party and open-source software
+AGORPA includes software and fonts from other people, each under its own licence, for example the Slint UI toolkit (used under its royalty-free licence) and the Inter typeface (SIL Open Font License). Their names, versions and licence texts are in the THIRD-PARTY file installed with AGORPA (Linux: /usr/share/doc/agorpa/THIRD-PARTY.txt.gz; Windows: THIRD-PARTY.txt in the install folder) and on the credits page of our website. Those licences apply to those parts and are not changed by this agreement; where one gives you more rights than this agreement, you keep the greater right for that part.
+## 11. General
+This agreement is governed by the laws of India, and disputes are for the courts of Ernakulam, Kerala, without taking away any mandatory consumer protection of the country where you live. If one part of this agreement is not valid, the rest stays in force. This is the whole agreement between you and CAX about AGORPA. We may change these terms for future versions; a change does not take away rights you already have for the version you bought, and we will show the date at the top.
+## 12. Contact
+Questions, refund requests or notices: uragor000@gmail.com (we contact you by email only).

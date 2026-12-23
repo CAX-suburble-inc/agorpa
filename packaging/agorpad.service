@@ -1,0 +1,24 @@
+[Unit]
+Description=AGORPA by CAX (memory and focus service)
+
+[Service]
+Type=notify
+ExecStart="@BINARY@" --service
+Restart=on-failure
+RestartSec=2
+# Pinged only while scans keep finishing.
+WatchdogSec=30
+TimeoutStopSec=10
+
+# Mildly low priority: never so low that it starves during the pressure it watches.
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+# Slows the service above this; never kills it. Counts cached files too.
+MemoryHigh=64M
+
+# A crash dump would hold process names (agorpad also keeps memory out of dumps).
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

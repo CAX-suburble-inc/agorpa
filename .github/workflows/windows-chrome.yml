@@ -1,0 +1,38 @@
+name: Windows Chrome tabs
+
+# WP13: sleeping Chrome tabs on a real Windows runner, with real Google Chrome, the real
+# helper extension, the real Chrome host and a test-hooks build of the real service.
+# See docs/wp13-windows-tabs.md. The test registers a throwaway native-messaging host under
+# HKCU, which is safe only on a throwaway runner: it refuses to run outside GitHub Actions.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tabs:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - name: Unit tests of the host's framing and commands
+        run: cargo test --locked -p agorpa-chrome-host
+      - name: Build the service (test hooks), the host and the test tool
+        run: |
+          cargo build --locked -p agorpad --features test-hooks
+          cargo build --locked -p agorpa-chrome-host --features wintest
+      - name: Find Google Chrome
+        shell: pwsh
+        run: |
+          $chrome = "${env:ProgramFiles}\Google\Chrome\Application\chrome.exe"
+          if (-not (Test-Path $chrome)) { throw "Google Chrome is not at $chrome on this runner image" }
+          Write-Host "Chrome: $chrome, version $((Get-Item $chrome).VersionInfo.ProductVersion)"
+          "CHROME_PATH=$chrome" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Install the test driver (puppeteer-core, no browser download)
+        working-directory: tests/windows-chrome
+        run: |
+          node --version
+          npm install --no-save --no-audit --no-fund puppeteer-core@24.43.1
+      - name: Sleep tabs, end to end
+        run: node tests/windows-chrome/e2e.mjs target/debug

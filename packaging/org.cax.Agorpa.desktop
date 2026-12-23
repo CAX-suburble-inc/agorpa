@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AGORPA by CAX
+Comment=Make room for what you're doing
+Exec="@WINDOW@"
+Icon=agorpa
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=false

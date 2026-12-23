@@ -1,0 +1,9 @@
+{
+  "uuid": "agorpa@cax.local",
+  "name": "AGORPA",
+  "description": "Desktop helper for AGORPA by CAX: top-bar icon, pop-up cards, focused app and polite close.",
+  "shell-version": ["42"],
+  "settings-schema": "org.gnome.shell.extensions.agorpa",
+  "version": 1,
+  "version-name": "0.1.0"
+}

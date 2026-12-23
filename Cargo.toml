@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Smaller binaries at no measured CPU cost. panic = "abort" is deliberately not set.
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "s"
+
+# Line numbers in backtraces without full debug info: far smaller debug and test builds.
+[profile.dev]
+debug = "line-tables-only"

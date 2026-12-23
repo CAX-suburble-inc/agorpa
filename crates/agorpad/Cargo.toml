@@ -1,0 +1,50 @@
+[package]
+name = "agorpad"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+agorpa-core = { path = "../agorpa-core" }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+tokio = { version = "1", default-features = false, features = ["rt", "time", "signal", "macros", "sync"] }
+zbus = { version = "6.6", default-features = false, features = ["service", "proxy"] }
+
+[target.'cfg(windows)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p"] }
+agorpa-link = { path = "../agorpa-link" }
+uds_windows = "1"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_RemoteDesktop",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_Storage_FileSystem",
+] }
+
+[features]
+# Deliberate hangs and nonstop saving, for the watchdog and kill tests. Never shipped.
+test-hooks = []
+
+# Linux talks over the session bus on tokio. Windows has no bus: peer-to-peer over a
+# Unix-domain socket, which zbus supports only on its own default runtime (tokio has no
+# Windows Unix sockets).
+[target.'cfg(unix)'.dependencies]
+# Only the Linux name finder reads package.json files.
+serde_json = "1.0.157"
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+# Windows exe icon and version info (build.rs, brand/winres.rs). Only used when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

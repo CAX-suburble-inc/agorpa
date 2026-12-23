@@ -1,0 +1,88 @@
+name: Windows acting
+
+# WP13: the closing guards on a real Windows runner. Job `standin` uses a purpose-built
+# test program (crates/agorpad/examples/standin.rs); job `obsidian` uses the REAL Obsidian
+# in a throwaway vault and profile. An app stays on the Windows allow list
+# (CLOSABLE_WINDOWS_APPS in crates/agorpa-core/src/rules.rs) only while its job passes.
+# See docs/wp13-windows-acting.md.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  standin:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - name: Unit tests that need Windows (processes, names, audio sessions, windows)
+        run: cargo test --locked -p agorpad --lib
+      - name: Build the stand-in app
+        run: cargo build --locked -p agorpad --example standin
+      - name: Guards against the stand-in (front, modal dialog, tray, hung, reused id, recent)
+        shell: pwsh
+        run: |
+          cargo test --locked -p agorpad --test windows_acting -- --ignored --test-threads=1 --nocapture --skip the_real_obsidian 2>&1 | Tee-Object -FilePath standin-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A run that selected no tests would "pass": require at least one passed test.
+          if (-not (Select-String -Path standin-test.log -Pattern 'test result: ok\. [1-9][0-9]* passed' -Quiet)) { throw 'no stand-in test ran' }
+
+  obsidian:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - name: Install Obsidian (Chocolatey first, the official installer as the fallback)
+        shell: pwsh
+        run: |
+          function Find-Obsidian {
+            $c = @("$env:LOCALAPPDATA\Programs\Obsidian\Obsidian.exe", "$env:ProgramFiles\Obsidian\Obsidian.exe", "${env:ProgramFiles(x86)}\Obsidian\Obsidian.exe")
+            $c | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          choco install obsidian -y --no-progress
+          Write-Host "choco exit code: $LASTEXITCODE"
+          $exe = Find-Obsidian
+          if (-not $exe) {
+            Write-Host "Chocolatey did not give a usable install; trying the official installer from GitHub releases"
+            $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest' -Headers @{ 'User-Agent' = 'ci' }
+            $asset = $rel.assets | Where-Object { $_.name -match '^Obsidian[.-][0-9.]+\.exe$' } | Select-Object -First 1
+            if (-not $asset) { throw "no Windows installer among the release assets" }
+            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile obsidian-setup.exe
+            Start-Process -FilePath .\obsidian-setup.exe -ArgumentList '/S' -Wait
+            $exe = Find-Obsidian
+          }
+          if (-not $exe) { throw "Obsidian could not be installed either way" }
+          Write-Host "Obsidian found; version: $((Get-Item $exe).VersionInfo.FileVersion)"
+          "AGORPA_OBSIDIAN_EXE=$exe" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Throwaway vault and profile (nothing of a real user is touched)
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'agorpa-obsidian'
+          $vault = Join-Path $root 'vault'; $profile = Join-Path $root 'profile'
+          New-Item -ItemType Directory -Force -Path "$vault\.obsidian", $profile | Out-Null
+          Set-Content -Path "$vault\note.md" -Value "start" -Encoding utf8
+          $ws = '{"main":{"id":"m1","type":"split","children":[{"id":"t1","type":"tabs","children":[{"id":"l1","type":"leaf","state":{"type":"markdown","state":{"file":"note.md","mode":"source","source":false}}}]}],"direction":"vertical"},"active":"l1","lastOpenFiles":["note.md"]}'
+          Set-Content -Path "$vault\.obsidian\workspace.json" -Value $ws -Encoding utf8
+          $ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          $cfg = @{ vaults = @{ 'a1b2c3d4e5f60718' = @{ path = $vault; ts = $ts; open = $true } } } | ConvertTo-Json -Depth 5
+          Set-Content -Path "$profile\obsidian.json" -Value $cfg -Encoding utf8
+          "AGORPA_OBSIDIAN_VAULT=$vault" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "AGORPA_OBSIDIAN_PROFILE=$profile" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - run: cargo build --locked -p agorpad --example standin
+      - name: The real Obsidian keeps typed text and closes only through the guards
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          cargo test --locked -p agorpad --test windows_acting -- --ignored --exact --test-threads=1 --nocapture the_real_obsidian_keeps_its_text_and_closes_only_through_the_guards 2>&1 | Tee-Object -FilePath obsidian-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A name that matched nothing runs zero tests and still exits 0: require exactly the one.
+          if (-not (Select-String -Path obsidian-test.log -Pattern '1 passed' -SimpleMatch -Quiet)) { throw 'the Obsidian test did not run (no "1 passed")' }
+      - name: What was left (note file size only)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:AGORPA_OBSIDIAN_VAULT" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'note.md' } | ForEach-Object { "note.md: $($_.Length) bytes" }
+          Get-Process -Name Obsidian -ErrorAction SilentlyContinue | ForEach-Object { "Obsidian still running, id $($_.Id)" }

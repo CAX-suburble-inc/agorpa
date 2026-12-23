@@ -1,0 +1,18 @@
+[package]
+name = "agorpa-link"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+zbus = { version = "6.6", default-features = false, features = [] }
+
+[target.'cfg(windows)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p", "proxy"] }
+uds_windows = "1"
+
+# Linux talks over the session bus on tokio. Windows has no bus: peer-to-peer over a
+# Unix-domain socket, which zbus supports only on its own default runtime (tokio has no
+# Windows Unix sockets).
+[target.'cfg(unix)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }

@@ -1,0 +1,161 @@
+# Release pipeline, the only place release files are built. Push a tag like v0.1.0: this makes a
+# DRAFT GitHub Release and uploads the Linux .deb, the Windows installer and SHA256SUMS.txt
+# straight into it. Never publish that draft, and never upload build files as workflow
+# artifacts: this repository is public and the files are sold. Nothing goes to itch.io; the
+# maintainer downloads the files and uploads them by hand (docs/release/release-howto.md).
+# "Run workflow" by hand is a dry run: same builds, checksums in the log, no files kept.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ -n "$version" ] || { echo "no version in Cargo.toml"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=$GITHUB_REF_NAME
+            [ "$tag" = "v$version" ] || { echo "tag $tag does not match Cargo.toml version $version"; exit 1; }
+          else
+            tag="v$version-dryrun"
+          fi
+          # The other agent's checker (if merged) also compares the package files, About text and notes.
+          python3 -I packaging/check-version.py
+          if [ "${GITHUB_REF_TYPE:-}" = tag ]; then python3 -I packaging/check-version.py --tag "$GITHUB_REF_NAME"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Draft GitHub Release (tag pushes only; never published automatically)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          notes="docs/release/RELEASE-NOTES-${{ steps.v.outputs.version }}.md"
+          [ -f "$notes" ] || { echo "no $notes in this commit"; exit 1; }
+          gh release create "${{ steps.v.outputs.tag }}" --draft --verify-tag \
+            --title "AGORPA ${{ steps.v.outputs.version }}" --notes-file "$notes"
+
+  # Same steps as the "deb" job in ci.yml: the oldest supported Ubuntu, so the package links its libraries.
+  deb:
+    needs: version
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libglib2.0-bin fakeroot desktop-file-utils
+      - run: CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_DEBUG=line-tables-only packaging/release-build.sh
+      - run: packaging/split-symbols.sh target/release target/deb/programs target/deb/symbols
+      - run: python3 -I packaging/third-party.py . target/deb-notices.txt
+      - run: mkdir -p target/deb && mv target/deb-notices.txt target/deb/THIRD-PARTY.txt
+      - run: packaging/build-deb.sh target/deb/programs
+      - name: The file name matches the version (a release candidate 0.1.0-rc.1 is 0.1.0~rc.1 in a .deb)
+        run: |
+          deb_version=$(printf '%s' "${{ needs.version.outputs.version }}" | tr '-' '~')
+          test -f "target/deb/agorpa_${deb_version}_amd64.deb"
+      - name: Installs cleanly (same files as the CI check, no helper left running)
+        run: |
+          sudo apt-get install -y ./target/deb/agorpa_*_amd64.deb
+          for p in agorpad agorpa-window agorpa-chrome-host agorpa-mcp; do
+            test -x /usr/lib/agorpa/$p
+            if ldd /usr/lib/agorpa/$p | grep "not found"; then exit 1; fi
+          done
+          sudo apt-get purge -y agorpa
+      # The debug symbols are for tracing crash reports; they are not part of the sale.
+      - run: tar -czf "target/deb/agorpa-symbols-${{ needs.version.outputs.version }}.tar.gz" -C target/deb symbols
+      - name: Upload into the draft release (checksums only in a dry run)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          files=$(ls target/deb/agorpa_*_amd64.deb target/deb/agorpa-symbols-*.tar.gz)
+          sha256sum $files
+          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release upload "$GITHUB_REF_NAME" $files --clobber; fi
+
+  windows-installer:
+    needs: version
+    permissions:
+      contents: write
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: packaging/release-build.sh
+        shell: bash
+      - name: No test hooks in the shipped programs
+        shell: pwsh
+        run: |
+          # Test-only code is behind cargo features that release builds do not turn on; prove it
+          # from the bytes. Latin1 maps every byte to one character, so ASCII text is found.
+          $bad = 0
+          foreach ($f in Get-ChildItem target/release/*.exe) {
+            $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($f.FullName))
+            if ($text -match 'Agorpa1\.Test|AGORPA_TEST|test hook|agorpa-wintest') { Write-Host "FOUND a test-hook string in $($f.Name)"; $bad++ }
+          }
+          if ($bad) { throw "$bad program(s) contain test-hook strings" }
+          Write-Host "no test-hook strings in $((Get-ChildItem target/release/*.exe).Count) programs"
+      - name: NSIS (the runner image has it; install only if missing)
+        shell: pwsh
+        run: |
+          $m = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $m) { choco install nsis -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' } }
+          else { & $m /VERSION }
+      - name: Third-party notices
+        shell: pwsh
+        run: |
+          python -I packaging/third-party.py . target/THIRD-PARTY.txt x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'third-party.py failed' }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          packaging/windows/build-installer.ps1 -BinDir target/release -ThirdParty target/THIRD-PARTY.txt -RequireTray
+          if (-not $?) { throw 'build-installer failed' }
+          if (-not (Test-Path "target/windows/agorpa-setup-${{ needs.version.outputs.version }}.exe")) { throw 'installer file name does not match the version' }
+      - name: Silent install, check, upgrade, uninstall
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem target/windows/agorpa-setup-*.exe).FullName
+          packaging/windows/test-installer.ps1 -Installer $installer -ExpectTray
+          $code = $LASTEXITCODE
+          Write-Host '--- installer log ---'
+          Get-Content "$env:TEMP/agorpa-setup.log" -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit $code }
+      # test-installer.ps1 also asserts the installed folder holds exactly the five programs
+      # (agorpad, agorpa-window, agorpa-tray, agorpa-chrome-host, agorpa-mcp), no test tool.
+      - name: Upload into the draft release (checksum only in a dry run)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          files=$(ls target/windows/agorpa-setup-*.exe)
+          sha256sum $files
+          if [ "$GITHUB_REF_TYPE" = tag ]; then gh release upload "$GITHUB_REF_NAME" $files --clobber; fi
+
+  # One checksum file over everything in the draft.
+  checksums:
+    needs: [version, deb, windows-installer]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: SHA256SUMS.txt into the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir dist && cd dist
+          gh release download "$GITHUB_REF_NAME" --pattern 'agorpa*'
+          sha256sum agorpa_*_amd64.deb agorpa-setup-*.exe agorpa-symbols-*.tar.gz | tee SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber

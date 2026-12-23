@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "AGORPA by CAX",
+  "description": "Lets AGORPA put idle tabs to sleep. Sends site domains only, to AGORPA on this computer.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "121",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsWpvEhOOLCNKA0UJCHsX1J0hEpNcjk9pdNfMU+v0tShMSzgaoTl+IfWqU3GDufWy8KC2jziQxZideshvJbrhfSuSuxwMeiZawx4ImOCpbqQT1sWOkIXwR4Ci7yragfFl/xl/JEgm1fnycH1ZiTV/fNmzgG1l7aQiIzywQ4ZZ5OnEdkYf6UG4Lt9DoZ0gzShcM7PP6XnUxE6sWLLY0W2nWrghFUFvSUoGgK1eOkynJr+drX1KZOk6IixAajdAZH6jYzJWel/uXqgC8DDtAZESwRKG1cnvMKit3gtWOmPpKh2q9ITN6qked7hQ+8PMLuQ9+AMTY7cpwfimno72dZGihQIDAQAB",
+  "permissions": ["tabs", "nativeMessaging"],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "background.js" }
+}

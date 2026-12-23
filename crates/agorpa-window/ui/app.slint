@@ -1,0 +1,665 @@
+// AGORPA's window. It only shows what agorpad says and sends the user's choices back.
+// Look: the system's light or dark setting, cream and near-black on key surfaces, tan as
+// the one accent (it marks "resting" things). Inter for all text.
+
+import { Palette, AboutSlint, ScrollView } from "std-widgets.slint";
+import "../fonts/Inter-Regular.ttf";
+import "../fonts/Inter-SemiBold.ttf";
+
+export struct ProcessRow { name: string, detail: string, mb: string, fraction: float, icon: image, has-icon: bool }
+export struct RuleRow { kind: string, key: string, name: string, level: string, shipped: bool, icon: image, has-icon: bool }
+export struct CandidateRow { kind: string, key: string, name: string, note: string, mb: string, mb-value: int, icon: image, has-icon: bool }
+export struct ChoiceRow { key: string, name: string, icon: image, has-icon: bool }
+export struct FocusItem { kind: string, key: string, name: string, mb: string, mb-value: int, on: bool, icon: image, has-icon: bool }
+export struct ActivityRow { when: string, text: string, kind: string, icon: image, has-icon: bool }
+export struct StoppedRow { unit: string, name: string }
+
+global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> surface: dark ? #031010 : #FDF5EA;
+    out property <color> card: dark ? #0A1E1E : #F5EAD8;
+    out property <color> text: dark ? #FDF5EA : #031010;
+    // 4.5:1 or better against both surfaces.
+    out property <color> muted: dark ? #BDB19F : #5A5346;
+    out property <color> line: dark ? #1E3535 : #DCCDB5;
+    out property <color> accent: #C4AF95;
+    out property <color> action: dark ? #FDF5EA : #031010;
+    out property <color> on-action: dark ? #031010 : #FDF5EA;
+}
+
+component Label inherits Text {
+    color: Theme.text;
+    font-family: "Inter";
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-family: "Inter";
+    font-weight: 600;
+    font-size: 15px;
+}
+
+// A button that works by mouse, Tab and Enter or Space.
+component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> selected: false;
+    // A one-time action that has happened: shows the done words and ignores clicks.
+    in property <bool> done: false;
+    in property <string> done-text: "✓ Done";
+    callback clicked();
+    height: 34px;
+    min-width: 34px;
+    border-radius: 8px;
+    border-width: primary ? 0px : 1px;
+    border-color: selected ? Theme.text : Theme.line;
+    background: primary ? Theme.action : (selected ? Theme.card : transparent);
+    accessible-role: button;
+    accessible-label: root.done ? root.done-text : root.text;
+    accessible-action-default => { if (!root.done) { root.clicked(); } }
+    opacity: root.done ? 0.65 : 1.0;
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (!root.done && (event.text == " " || event.text == Key.Return)) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    TouchArea { clicked => { if (!root.done) { focus.focus(); root.clicked(); } } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.done ? root.done-text : root.text;
+            color: root.primary ? Theme.on-action : Theme.text;
+            font-family: "Inter";
+            font-weight: root.selected ? 600 : 400;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+    Rectangle {
+        border-radius: 8px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.text;
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> current;
+    callback clicked();
+    height: 38px;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    TouchArea { clicked => { focus.focus(); root.clicked(); } }
+    Text {
+        text: root.text;
+        color: root.current ? Theme.text : Theme.muted;
+        font-family: "Inter";
+        font-weight: root.current ? 600 : 400;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: root.current ? Theme.accent : transparent;
+    }
+    Rectangle {
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.text;
+        border-radius: 6px;
+    }
+}
+
+component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: 12px;
+}
+
+// One line with a name, a small note under it and something on the right.
+// The app's own icon when it has one, else a plain window (app) or globe (site) drawn here.
+component AppIcon inherits VerticalLayout {
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <string> kind: "app";
+    alignment: center;
+    width: 28px;
+    Rectangle {
+        height: 28px;
+        accessible-role: none;
+        if root.has-icon: Image { source: root.icon; width: 28px; height: 28px; image-fit: contain; }
+        if !root.has-icon && root.kind == "site": Rectangle {
+            width: 22px; height: 22px; border-radius: 11px; border-width: 1.5px; border-color: Theme.muted;
+            Rectangle { width: 10px; height: 22px; border-radius: 5px; border-width: 1px; border-color: Theme.muted; }
+            Rectangle { height: 1px; width: 22px; background: Theme.muted; }
+        }
+        if !root.has-icon && root.kind != "site": Rectangle {
+            width: 22px; height: 22px; border-radius: 5px; border-width: 1.5px; border-color: Theme.muted;
+            Rectangle { y: 5px; height: 1px; background: Theme.muted; }
+        }
+    }
+}
+
+component Row inherits Rectangle {
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <string> kind: "app";
+    in property <bool> show-icon: false;
+    in property <string> name;
+    in property <string> note;
+    in property <string> trailing;
+    height: 52px;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        if root.show-icon: AppIcon { icon: root.icon; has-icon: root.has-icon; kind: root.kind; }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.name; font-weight: 600; overflow: elide; wrap: no-wrap; }
+            if root.note != "": Label { text: root.note; color: Theme.muted; font-size: 12px; overflow: elide; wrap: no-wrap; }
+        }
+        Label { text: root.trailing; color: Theme.muted; horizontal-alignment: TextHorizontalAlignment.right; vertical-alignment: center; wrap: no-wrap; }
+    }
+}
+
+component Stepper inherits Rectangle {
+    in property <string> name;
+    in property <string> note;
+    in property <string> value;
+    callback less();
+    callback more();
+    height: 60px;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.name; font-weight: 600; }
+            Label { text: root.note; color: Theme.muted; font-size: 12px; }
+        }
+        Rectangle { }
+        ActionButton { text: "−"; accessible-label: "Less " + root.name; width: 36px; y: (parent.height - self.height) / 2; clicked => { root.less(); } }
+        Label { text: root.value; min-width: 64px; horizontal-alignment: center; vertical-alignment: center; wrap: no-wrap; }
+        ActionButton { text: "+"; accessible-label: "More " + root.name; width: 36px; y: (parent.height - self.height) / 2; clicked => { root.more(); } }
+    }
+}
+
+// Something idle, with the button that rests it. Resting is the user's own yes, so there
+// is no ask card; it still closes politely and only while acting is on.
+component CandidateLine inherits Rectangle {
+    in property <CandidateRow> item;
+    in property <bool> acting;
+    callback rest();
+    in-out property <bool> sent;
+    Timer { interval: 8s; running: root.sent; triggered => { root.sent = false; } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        AppIcon { icon: root.item.icon; has-icon: root.item.has-icon; kind: root.item.kind; }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.item.name; font-weight: 600; overflow: elide; wrap: no-wrap; }
+            Label { text: root.item.note; color: Theme.muted; font-size: 12px; }
+        }
+        Label { text: root.item.mb; color: Theme.muted; vertical-alignment: center; wrap: no-wrap; }
+        if root.acting: ActionButton { text: "Rest"; width: 84px; done: root.sent; done-text: "✓ Asked"; y: (parent.height - self.height) / 2; accessible-label: "Rest " + root.item.name; clicked => { root.sent = true; root.rest(); } }
+    }
+}
+
+// A service AGORPA stopped, with the button that starts it again.
+component StoppedLine inherits Rectangle {
+    in property <StoppedRow> item;
+    callback start();
+    in-out property <bool> sent;
+    Timer { interval: 8s; running: root.sent; triggered => { root.sent = false; } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        AppIcon { kind: "service"; }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.item.name; font-weight: 600; overflow: elide; wrap: no-wrap; }
+            Label { text: "Stopped by AGORPA"; color: Theme.muted; font-size: 12px; }
+        }
+        ActionButton { text: "Start"; width: 96px; done: root.sent; done-text: "✓ Starting"; y: (parent.height - self.height) / 2; accessible-label: "Start " + root.item.name + " again"; clicked => { root.sent = true; root.start(); } }
+    }
+}
+
+// One rule, with the three places it can be moved to.
+component RuleLine inherits Rectangle {
+    in property <RuleRow> rule;
+    callback moved(string);
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 6px;
+        AppIcon { icon: root.rule.icon; has-icon: root.rule.has-icon; kind: root.rule.kind; }
+        VerticalLayout {
+            alignment: center;
+            Label { text: root.rule.name; font-weight: 600; overflow: elide; wrap: no-wrap; }
+            Label { text: root.rule.kind == "site" ? (root.rule.shipped ? "Site · on the list AGORPA ships" : "Site") : (root.rule.kind == "service" ? "Background service" : "App"); color: Theme.muted; font-size: 12px; }
+        }
+        // A service is always asked about, never closed after a countdown.
+        if root.rule.kind != "service": ActionButton { text: "Notify"; width: 76px; selected: root.rule.level == "notify"; y: (parent.height - self.height) / 2; clicked => { root.moved("notify"); } }
+        ActionButton { text: "Ask"; width: 76px; selected: root.rule.level == "ask"; y: (parent.height - self.height) / 2; clicked => { root.moved("ask"); } }
+        ActionButton { text: "Never"; width: 76px; selected: root.rule.level == "never"; y: (parent.height - self.height) / 2; clicked => { root.moved("never"); } }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "AGORPA by CAX";
+    icon: @image-url("../../../brand/agorpa/agorpa-icon-64.png");
+    background: Theme.surface;
+    preferred-width: 760px;
+    preferred-height: 580px;
+    min-width: 520px;
+    min-height: 420px;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+
+    // Which tab: 0 Dashboard, 1 Rules, 2 Activity, 3 Settings, 4 About.
+    in-out property <int> tab: 0;
+    // The service does not answer: it is off, or starting.
+    in property <bool> off;
+    in property <string> banner;
+    in property <string> helper-note;
+    in property <string> chrome-note;
+    in property <string> used-text;
+    in property <string> free-text;
+    in property <float> used-fraction;
+    in property <[ProcessRow]> processes;
+    in property <[CandidateRow]> candidates;
+    in property <string> could-free-text;
+    in property <bool> acting;
+    in property <[RuleRow]> rules;
+    in property <bool> has-notify;
+    in property <bool> has-ask;
+    in property <[ActivityRow]> activity;
+    in property <string> idle-app-text;
+    in property <string> idle-tab-text;
+    in property <string> notice-text;
+    in property <string> act-at-text;
+    in property <string> version;
+    // First run: 0 not showing, else the step's place (1 to step-total) in the list the
+    // program chose for this system; step-kind says which screen (1 welcome, 2 GNOME
+    // helper, 3 Chrome, 4 start at login, 5 done).
+    in-out property <int> first-run: 0;
+    in property <int> step-kind: 1;
+    in property <int> step-total: 5;
+    in property <bool> on-windows;
+    in-out property <string> step-note;
+    in-out property <bool> login-on;
+    in property <bool> chrome-available;
+    // One-time buttons show their done words: after a click, or for a few seconds.
+    in-out property <bool> helper-done;
+    in-out property <bool> chrome-done;
+    in-out property <bool> starting;
+    in-out property <bool> reset-done;
+    in-out property <bool> clear-done;
+    Timer { interval: 8s; running: root.starting; triggered => { root.starting = false; } }
+    Timer { interval: 4s; running: root.reset-done; triggered => { root.reset-done = false; } }
+    Timer { interval: 4s; running: root.clear-done; triggered => { root.clear-done = false; } }
+    callback start-service();
+    callback first-next();
+    callback first-skip();
+    callback add-helper();
+    callback add-chrome();
+    callback set-login(bool);
+    callback set-rule(string, string, string);
+    callback rest(string, string);
+    callback make-room();
+    callback start-unit(string);
+    // Focus mode. Step: 0 nothing, 1 choosing the app, 2 the preview.
+    in-out property <int> focus-step: 0;
+    in-out property <string> focus-task-key;
+    in-out property <string> focus-pick-name;
+    in-out property <int> focus-minutes: 0;
+    in-out property <[FocusItem]> focus-items;
+    in-out property <string> focus-preview;
+    in property <bool> focus-on;
+    in property <string> focus-task-name;
+    in property <string> focus-status;
+    in property <string> focus-summary;
+    in property <[ChoiceRow]> focus-apps;
+    callback focus-open();
+    callback focus-pick(string, string);
+    callback focus-toggle(int);
+    callback focus-start();
+    callback focus-cancel();
+    callback focus-end();
+    in property <[StoppedRow]> stopped;
+    in property <string> room-note;
+    callback reset-rules();
+    callback clear-activity();
+    callback change-setting(string, int);
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 4px;
+            Heading { text: "AGORPA by CAX"; font-size: 17px; vertical-alignment: center; min-width: 150px; }
+            for name[index] in ["Dashboard", "Rules", "Activity", "Settings", "About"]: Tab {
+                text: name;
+                current: root.tab == index;
+                clicked => { root.tab = index; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+
+        // Dashboard
+        if root.tab == 0: VerticalLayout {
+            spacing: 12px;
+            Card {
+                height: root.off ? 112px : 100px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Label { text: root.banner; font-weight: 600; }
+                    if root.off: ActionButton { text: "Start AGORPA"; primary: true; width: 140px; done: root.starting; done-text: "Starting…"; clicked => { root.starting = true; root.start-service(); } }
+                    if !root.off: VerticalLayout {
+                        spacing: 6px;
+                        Rectangle {
+                            height: 10px;
+                            border-radius: 5px;
+                            background: Theme.line;
+                            accessible-role: progress-indicator;
+                            accessible-label: "Memory in use";
+                            accessible-value: root.used-text;
+                            Rectangle {
+                                x: 0px;
+                                width: parent.width * Math.min(1.0, Math.max(0.0, root.used-fraction));
+                                border-radius: 5px;
+                                background: Theme.accent;
+                            }
+                        }
+                        HorizontalLayout {
+                            Label { text: "In use  " + root.used-text; font-size: 12px; color: Theme.muted; }
+                            Label { text: root.could-free-text != "" ? "Could be freed  " + root.could-free-text : ""; font-size: 12px; color: Theme.muted; horizontal-alignment: TextHorizontalAlignment.center; }
+                            Label { text: "Free  " + root.free-text; font-size: 12px; color: Theme.muted; horizontal-alignment: TextHorizontalAlignment.right; }
+                        }
+                    }
+                }
+            }
+            if !root.off: HorizontalLayout {
+                spacing: 12px;
+                ActionButton { text: "Make room now"; primary: true; width: 150px; accessible-label: "Make room now: ask about what can be freed"; clicked => { root.make-room(); } }
+                Label { text: root.room-note; color: Theme.muted; font-size: 13px; vertical-alignment: center; wrap: word-wrap; }
+            }
+            if root.helper-note != "": Label { text: root.helper-note; color: Theme.muted; font-size: 13px; }
+            if root.chrome-note != "": Label { text: root.chrome-note; color: Theme.muted; font-size: 13px; }
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    if !root.off: Heading { text: "Focus"; }
+                    if !root.off && root.focus-on: Card {
+                        height: 72px;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 12px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                Label { text: "Focus on " + root.focus-task-name; font-weight: 600; overflow: elide; wrap: no-wrap; }
+                                Label { text: root.focus-status + " · AGORPA asks nothing until it ends"; color: Theme.muted; font-size: 12px; }
+                            }
+                            ActionButton { text: "End focus"; primary: true; width: 110px; y: (parent.height - self.height) / 2; accessible-label: "End focus"; clicked => { root.focus-end(); } }
+                        }
+                    }
+                    if !root.off && !root.focus-on && root.focus-step == 0: Card {
+                        height: root.focus-summary != "" ? 96px : 72px;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 12px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Label { text: "Working on something heavy?"; font-weight: 600; }
+                                Label { text: root.acting ? "Pick the app you work in; AGORPA rests what is idle around it." : "Turn acting on in the top-bar menu to use focus."; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                                if root.focus-summary != "": Label { text: root.focus-summary; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                            }
+                            if root.acting: ActionButton { text: "Focus…"; width: 100px; y: (parent.height - self.height) / 2; accessible-label: "Start focus: pick the app you work in"; clicked => { root.focus-open(); } }
+                        }
+                    }
+                    if !root.off && root.focus-step == 1: VerticalLayout {
+                        spacing: 6px;
+                        Label { text: "Which app are you working in?"; font-weight: 600; }
+                        if root.focus-apps.length == 0: Label { text: "No app with a window was found."; color: Theme.muted; font-size: 13px; }
+                        for choice in root.focus-apps: Card {
+                            height: 52px;
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 12px;
+                                spacing: 12px;
+                                AppIcon { icon: choice.icon; has-icon: choice.has-icon; }
+                                Label { text: choice.name; vertical-alignment: center; overflow: elide; wrap: no-wrap; }
+                                ActionButton { text: "Focus on this"; width: 130px; y: (parent.height - self.height) / 2; accessible-label: "Focus on " + choice.name; clicked => { root.focus-pick(choice.key, choice.name); } }
+                            }
+                        }
+                        ActionButton { text: "Cancel"; width: 100px; clicked => { root.focus-cancel(); } }
+                    }
+                    if !root.off && root.focus-step == 2: VerticalLayout {
+                        spacing: 6px;
+                        Label { text: "Focus on " + root.focus-pick-name + ". Untick anything to leave it alone."; font-weight: 600; wrap: word-wrap; }
+                        if root.focus-items.length == 0: Label { text: "Nothing is idle right now, so nothing will rest."; color: Theme.muted; font-size: 13px; }
+                        for item[i] in root.focus-items: Card {
+                            height: 52px;
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 12px;
+                                spacing: 12px;
+                                AppIcon { icon: item.icon; has-icon: item.has-icon; kind: item.kind; }
+                                Label { text: item.name; vertical-alignment: center; overflow: elide; wrap: no-wrap; }
+                                Label { text: item.mb; color: Theme.muted; vertical-alignment: center; wrap: no-wrap; }
+                                ActionButton { text: item.on ? "Rest" : "Leave"; width: 80px; selected: item.on; y: (parent.height - self.height) / 2; accessible-label: (item.on ? "Will rest " : "Will leave ") + item.name; clicked => { root.focus-toggle(i); } }
+                            }
+                        }
+                        Label { text: root.focus-preview; color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            ActionButton { text: "No timer"; width: 96px; selected: root.focus-minutes == 0; clicked => { root.focus-minutes = 0; } }
+                            ActionButton { text: "1 h"; width: 64px; selected: root.focus-minutes == 60; clicked => { root.focus-minutes = 60; } }
+                            ActionButton { text: "2 h"; width: 64px; selected: root.focus-minutes == 120; clicked => { root.focus-minutes = 120; } }
+                            ActionButton { text: "4 h"; width: 64px; selected: root.focus-minutes == 240; clicked => { root.focus-minutes = 240; } }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            ActionButton { text: "Start focus"; primary: true; width: 130px; accessible-label: "Start focus on " + root.focus-pick-name; clicked => { root.focus-start(); } }
+                            ActionButton { text: "Cancel"; width: 100px; clicked => { root.focus-cancel(); } }
+                        }
+                    }
+                    if root.candidates.length > 0: Heading { text: "Idle, could rest"; }
+                    for c in root.candidates: Card {
+                        height: 56px;
+                        CandidateLine { item: c; acting: root.acting; rest => { root.rest(c.kind, c.key); } }
+                    }
+                    if root.stopped.length > 0: Heading { text: "Stopped by AGORPA"; }
+                    for s in root.stopped: Card {
+                        height: 56px;
+                        StoppedLine { item: s; start => { root.start-unit(s.unit); } }
+                    }
+                    if root.candidates.length == 0 && !root.off: Label { text: "Nothing idle to free right now."; color: Theme.muted; font-size: 13px; }
+                    Heading { text: "Using memory now"; }
+                    if root.processes.length == 0: Label { text: root.off ? "" : "Looking…"; color: Theme.muted; }
+                    for p in root.processes: Card {
+                        height: 52px;
+                        Row { name: p.name; note: p.detail; trailing: p.mb; show-icon: true; icon: p.icon; has-icon: p.has-icon; }
+                    }
+                }
+            }
+        }
+
+        // Rules
+        if root.tab == 1: VerticalLayout {
+            spacing: 10px;
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    Heading { text: "Notify, then close"; }
+                    if !root.has-notify: Label { text: "AGORPA will learn as you answer its questions."; color: Theme.muted; }
+                    for r in root.rules: VerticalLayout { if r.level == "notify": Card { height: 56px; RuleLine { rule: r; moved(level) => { root.set-rule(r.kind, r.key, level); } } } }
+                    Heading { text: "Ask first"; }
+                    if !root.has-ask: Label { text: "Nothing here yet."; color: Theme.muted; }
+                    for r in root.rules: VerticalLayout { if r.level == "ask": Card { height: 56px; RuleLine { rule: r; moved(level) => { root.set-rule(r.kind, r.key, level); } } } }
+                    Heading { text: "Never close"; }
+                    for r in root.rules: VerticalLayout { if r.level == "never": Card { height: 56px; RuleLine { rule: r; moved(level) => { root.set-rule(r.kind, r.key, level); } } } }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                ActionButton { text: "Reset all"; done: root.reset-done; clicked => { root.reset-rules(); root.reset-done = true; } }
+            }
+        }
+
+        // Activity
+        if root.tab == 2: VerticalLayout {
+            spacing: 10px;
+            if root.activity.length == 0: Label { text: "Nothing closed yet."; color: Theme.muted; }
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    for a in root.activity: Card {
+                        height: 46px;
+                        Row { name: a.text; trailing: a.when; height: 46px; show-icon: true; kind: a.kind; icon: a.icon; has-icon: a.has-icon; }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                ActionButton { text: "Clear log"; done: root.clear-done; clicked => { root.clear-activity(); root.clear-done = true; } }
+            }
+        }
+
+        // Settings
+        if root.tab == 3: ScrollView {
+            VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                Card { height: 60px; Stepper { name: "Idle app"; note: "How long an app sits unused before it may be offered"; value: root.idle-app-text; less => { root.change-setting("idle_app_min", -1); } more => { root.change-setting("idle_app_min", 1); } } }
+                Card { height: 60px; Stepper { name: "Idle tab"; note: "The same for browser tabs"; value: root.idle-tab-text; less => { root.change-setting("idle_tab_min", -1); } more => { root.change-setting("idle_tab_min", 1); } } }
+                Card { height: 60px; Stepper { name: "Closing notice"; note: "How long you have to press Stop"; value: root.notice-text; less => { root.change-setting("notice_seconds", -1); } more => { root.change-setting("notice_seconds", 1); } } }
+                Card { height: 60px; Stepper { name: "Act at"; note: "Memory in use at which AGORPA starts looking"; value: root.act-at-text; less => { root.change-setting("act_at_percent", -1); } more => { root.change-setting("act_at_percent", 1); } } }
+                Label { text: "Changes reach the service within about half a minute."; color: Theme.muted; font-size: 12px; }
+                Card { height: 74px; VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    Label { text: "Use with an AI assistant"; font-weight: 600; }
+                    Label { text: "Add /usr/lib/agorpa/agorpa-mcp as an MCP server. It only reads: memory, top programs, what AGORPA did, your rules."; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                } }
+            }
+        }
+
+        // About: top level, so the Slint attribution is reachable from the main menu.
+        if root.tab == 4: ScrollView {
+            VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        Heading { text: "AGORPA by CAX"; }
+                        Label { text: "Version " + root.version; color: Theme.muted; }
+                        Label { text: "Nothing closes without your yes. Nothing leaves this computer. Everything AGORPA does is in the Activity log."; }
+                        Label { text: "Copyright 2026 CAX"; color: Theme.muted; }
+                        Label { text: "Licence and terms: https://cax-suburble-inc.github.io/terms.html"; color: Theme.muted; wrap: word-wrap; }
+                        Label { text: "Privacy: https://cax-suburble-inc.github.io/privacy.html"; color: Theme.muted; wrap: word-wrap; }
+                        Label { text: "Support: uragor000@gmail.com"; color: Theme.muted; wrap: word-wrap; }
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        Heading { text: "Made with"; }
+                        AboutSlint { }
+                        Label { text: "Text is set in Inter, under the SIL Open Font License 1.1."; color: Theme.muted; font-size: 12px; }
+                    }
+                }
+            }
+        }
+    }
+
+    // First run covers the whole window. Every helper step may be skipped.
+    if root.first-run > 0: Rectangle {
+        background: Theme.surface;
+        VerticalLayout {
+            padding: 32px;
+            spacing: 16px;
+            alignment: center;
+            Label { text: "Step " + root.first-run + " of " + root.step-total; color: Theme.muted; font-size: 12px; }
+            if root.step-kind == 1: VerticalLayout {
+                spacing: 12px;
+                Heading { text: "AGORPA makes room for what you're doing"; font-size: 20px; }
+                Label { text: "Nothing closes without your yes."; }
+                Label { text: "Nothing leaves this computer."; }
+                Label { text: "You can see everything it did in the Activity log."; }
+            }
+            if root.step-kind == 2: VerticalLayout {
+                spacing: 12px;
+                Heading { text: "Add the helper to your desktop"; font-size: 20px; }
+                Label { text: "A small GNOME extension tells AGORPA which window is in front and shows its pop-ups. Without it AGORPA only watches memory and can't close anything."; }
+                ActionButton { text: "Add the helper"; primary: true; width: 170px; done: root.helper-done; done-text: "✓ Helper added"; clicked => { root.add-helper(); } }
+                if root.step-note != "": Label { text: root.step-note; color: Theme.muted; }
+            }
+            if root.step-kind == 3: VerticalLayout {
+                spacing: 12px;
+                Heading { text: "Add the Chrome helper"; font-size: 20px; }
+                Label { text: "A small Chrome extension lets AGORPA put idle tabs to sleep. Without it tabs are left alone."; }
+                ActionButton { text: root.on-windows && !root.chrome-available ? "Open the helper folder" : "Open the Chrome Web Store page"; primary: true; width: 260px; done: root.chrome-done; done-text: root.on-windows && !root.chrome-available ? "✓ Folder opened" : "✓ Store page opened"; clicked => { root.add-chrome(); } }
+                if root.step-note != "": Label { text: root.step-note; color: Theme.muted; }
+            }
+            if root.step-kind == 4: VerticalLayout {
+                spacing: 12px;
+                Heading { text: "Start with login?"; font-size: 20px; }
+                Label { text: root.on-windows ? "AGORPA's tray program can start whenever you sign in to Windows." : "AGORPA's service can start whenever you sign in. It is off unless you turn it on."; }
+                ActionButton {
+                    text: root.login-on ? "Start at login: on" : "Start at login: off";
+                    selected: root.login-on;
+                    width: 200px;
+                    clicked => { root.set-login(!root.login-on); }
+                }
+                if root.step-note != "": Label { text: root.step-note; color: Theme.muted; }
+            }
+            if root.step-kind == 5: VerticalLayout {
+                spacing: 12px;
+                Heading { text: "AGORPA is watching"; font-size: 20px; }
+                Label { text: "It will ask before it does anything."; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                if root.first-run < root.step-total: ActionButton { width: 140px; text: root.first-run == 1 ? "Skip setup" : "Skip this step"; clicked => { root.first-run == 1 ? root.first-skip() : root.first-next(); } }
+                ActionButton { width: 110px; text: root.first-run == root.step-total ? "Done" : "Next"; primary: true; clicked => { root.first-next(); } }
+            }
+        }
+    }
+}

@@ -1,0 +1,177 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        with:
+          tool: cargo-deny,cargo-audit
+      # The many builds of this job filled the runner's disk (run 51093908193).
+      - name: Free disk space (tools this job does not use)
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+      - run: rustup toolchain install
+      # The window (Slint) finds fonts through fontconfig, which CI had been missing since WP9.
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: The trial records and acts on nothing
+        run: cargo test --locked -p agorpad --features test-hooks --test trial
+      - name: Acting closes only on a yes, only listed apps, and rechecks first
+        run: cargo test --locked -p agorpad --features test-hooks --test acting
+      # The GNOME helper must never read a window title.
+      - name: No title reads in the GNOME helper
+        run: '! grep -rnE "get_title|get_wm_class|get_description|gtk_application_id|\.title\b" gnome-helper/'
+      - name: Chrome helper keeps to two permissions and our ID
+        run: |
+          python3 - <<'EOF'
+          import base64, hashlib, json
+          m = json.load(open("chrome-helper/manifest.json"))
+          assert m["permissions"] == ["tabs", "nativeMessaging"], m["permissions"]
+          extra = {"host_permissions", "optional_permissions", "optional_host_permissions",
+                   "content_scripts", "externally_connectable", "web_accessible_resources"}
+          assert not extra & set(m), extra & set(m)
+          assert m["incognito"] == "not_allowed"
+          digest = hashlib.sha256(base64.b64decode(m["key"])).hexdigest()[:32]
+          ours = "".join(chr(ord("a") + int(c, 16)) for c in digest)
+          assert ours == open("chrome-helper/extension.id").read().strip()
+          EOF
+      - name: No titles or icons read in the Chrome helper
+        run: '! grep -rnE "\.title\b|favIconUrl|pendingUrl|console\." chrome-helper/*.js'
+      # The test bus lets every user connect; it must never ship.
+      - name: No test bus config in packaging
+        run: '! grep -rnE "<busconfig|allow +(user|own|send_destination)=.\*" --exclude=readiness.sh packaging/'
+      - name: Another user is refused
+        run: packaging/release-build.sh && tests/other-user/run.sh target/release/agorpad
+      # Test hooks and the test extension must be in nothing that ships.
+      - name: No test hooks in release builds
+        run: |
+          hooks='AGORPA_TEST|Agorpa1\.Test|test hook|TestDriver|agorpa-test'
+          XDG_DATA_HOME="$RUNNER_TEMP/share" packaging/install-helper.sh
+          # "! grep" would not fail the step here: bash -e ignores it mid-script.
+          if grep -arE --exclude=readiness.sh "$hooks" target/release/agorpad target/release/agorpa-chrome-host target/release/agorpa-mcp \
+              gnome-helper chrome-helper packaging "$RUNNER_TEMP/share"; then
+            exit 1
+          fi
+          test "$(ls "$RUNNER_TEMP/share/gnome-shell/extensions")" = agorpa@cax.local
+      - name: The read-only MCP server, against the real service on a private bus
+        run: |
+          cargo build --locked -p agorpad -p agorpa-mcp
+          dbus-run-session -- python3 -I tests/mcp/run.py target/debug/agorpad target/debug/agorpa-mcp
+      - name: Chrome tabs sleep and wake, end to end
+        run: |
+          rm -rf target/debug target/release  # the Chrome steps use their own build folder
+          df -h / | tail -1
+          cargo build --locked --features agorpad/test-hooks --target-dir target/chrome-e2e
+          python3 -B tests/chrome/e2e.py target/chrome-e2e/debug
+      - name: Acting on tabs, end to end in headless Chrome
+        run: python3 -B tests/chrome/act.py target/chrome-e2e/debug
+      - run: cargo deny --locked check
+      # cargo audit has no --locked flag; it reads the committed Cargo.lock.
+      - run: cargo audit
+
+  # WP13: the Windows build, on a real Windows runner. SQLite is compiled in, as on Linux.
+  # Step by step: first everything compiles, then the portable tests run, then more.
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo check --locked --workspace --all-targets
+      - run: cargo test --locked -p agorpa-core
+      - name: Windows platform functions, on Windows
+        run: cargo test --locked -p agorpad --lib platform::windows
+      - name: The Windows helper logic, on Windows
+        run: cargo test --locked -p agorpad --lib winhelper
+      - name: The service answers over its per-user socket (Windows)
+        run: cargo test --locked -p agorpad --test link_windows
+
+  # The package is built on the oldest Ubuntu it supports, so it links that release's libraries.
+  deb:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev libglib2.0-bin fakeroot desktop-file-utils
+      # Unstripped, then split: the package gets the small programs and the symbols are kept.
+      - run: CARGO_PROFILE_RELEASE_STRIP=none CARGO_PROFILE_RELEASE_DEBUG=line-tables-only packaging/release-build.sh
+      - run: packaging/split-symbols.sh target/release target/deb/programs target/deb/symbols
+      - run: python3 -I packaging/third-party.py . target/deb-notices.txt
+      - run: mkdir -p target/deb && mv target/deb-notices.txt target/deb/THIRD-PARTY.txt
+      - run: packaging/build-deb.sh target/deb/programs
+      # No artifact upload: in a public repository anyone could download the paid package.
+      - name: Installs cleanly and its files are where they should be
+        run: |
+          sudo apt-get install -y ./target/deb/agorpa_*_amd64.deb
+          dpkg -L agorpa > "$RUNNER_TEMP/files"
+          for f in /usr/lib/agorpa/agorpad /usr/lib/agorpa/agorpa-window /usr/lib/agorpa/agorpa-chrome-host /usr/lib/agorpa/agorpa-mcp \
+              /usr/lib/systemd/user/agorpad.service /usr/share/applications/org.cax.Agorpa.desktop \
+              /etc/opt/chrome/native-messaging-hosts/org.cax.agorpa.json \
+              /usr/share/gnome-shell/extensions/agorpa@cax.local/extension.js \
+              /usr/share/gnome-shell/extensions/agorpa@cax.local/schemas/gschemas.compiled \
+              /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io/extension.js \
+              /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io/schemas/gschemas.compiled \
+              /usr/share/doc/agorpa/THIRD-PARTY.txt.gz; do
+            test -e "$f" || { echo "missing $f"; exit 1; }
+          done
+          systemd-analyze --user verify /usr/lib/systemd/user/agorpad.service
+          desktop-file-validate /usr/share/applications/org.cax.Agorpa.desktop
+          for p in agorpad agorpa-window agorpa-chrome-host agorpa-mcp; do
+            if ldd /usr/lib/agorpa/$p | grep "not found"; then exit 1; fi
+          done
+          # Nothing in the package may be writable by anyone but root.
+          if find /usr/lib/agorpa /usr/share/gnome-shell/extensions/agorpa@cax.local /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io -perm /022 | grep .; then exit 1; fi
+      - name: Removing it leaves nothing behind
+        run: |
+          sudo apt-get purge -y agorpa
+          sudo apt-get autoremove -y
+          while read -r f; do
+            if [ -f "$f" ]; then echo "left behind: $f"; exit 1; fi
+          done < "$RUNNER_TEMP/files"
+          for d in /usr/lib/agorpa /usr/share/agorpa /usr/share/doc/agorpa /usr/share/gnome-shell/extensions/agorpa@cax.local /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io; do
+            if [ -e "$d" ]; then echo "left behind: $d"; exit 1; fi
+          done
+
+  # The helper on GNOME 46 (Ubuntu 24.04) and GNOME 50 (26.04): the whole headless-shell
+  # scenario list, in a container, with the GNOME 45+ helper made from the GNOME 42 one.
+  gnome-modern:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ["24.04", "26.04"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo build --locked -p agorpad --features test-hooks
+      - name: Build the test image
+        run: |
+          tag=$(echo "${{ matrix.ubuntu }}" | tr -d .)
+          docker build -q -t "agorpa-gnome-$tag" -f "tests/nested/images/Dockerfile.${{ matrix.ubuntu }}" tests/nested/images
+      - name: Scenarios in a headless GNOME Shell
+        run: |
+          tag=$(echo "${{ matrix.ubuntu }}" | tr -d .)
+          tests/nested/docker.sh "agorpa-gnome-$tag" target/debug/agorpad
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C "$RUNNER_TEMP" gitleaks
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'

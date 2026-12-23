@@ -1,0 +1,28 @@
+name: Windows lifecycle
+
+# WP13: ending the service and the tray the right way (exit 0, no stale socket), on a real
+# Windows runner. A real sign-out cannot be made on a runner; see docs/wp13-lifecycle.md.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: cargo build --locked -p agorpad -p agorpa-tray
+      # Sign-out as far as a runner can show it: the session-end messages are sent by hand.
+      - name: Tray, sign-out messages (answers TRUE, a cancel changes nothing, an end exits 0)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\debug\agorpa-tray.exe -ArgumentList '--selftest-endsession' `
+            -Wait -PassThru -RedirectStandardOutput out2.txt -RedirectStandardError err2.txt
+          Get-Content out2.txt, err2.txt
+          if ($p.ExitCode -ne 0) { throw "agorpa-tray ended with $($p.ExitCode) after WM_ENDSESSION, expected 0" }
+          if (-not (Select-String -Path out2.txt -Pattern 'ending the session now' -Quiet)) { throw "the self-test never reached the sign-out step" }
+      - name: Service, Quit through the real tray, second start, stale socket
+        shell: pwsh
+        run: ./tests/windows-lifecycle/run.ps1

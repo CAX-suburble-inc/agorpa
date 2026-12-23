@@ -1,0 +1,25 @@
+[package]
+name = "agorpa-mcp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+agorpa-link = { path = "../agorpa-link" }
+serde_json = "1.0.157"
+# Same small D-Bus client as the window: plain calls, one thread.
+zbus = { version = "6.6", default-features = false, features = ["proxy"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+
+# Linux talks over the session bus on tokio. Windows has no bus: peer-to-peer over a
+# Unix-domain socket, which zbus supports only on its own default runtime (tokio has no
+# Windows Unix sockets).
+[target.'cfg(unix)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+[target.'cfg(windows)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p"] }
+
+# Windows exe icon and version info (build.rs, brand/winres.rs). Only used when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

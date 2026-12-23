@@ -1,0 +1,12 @@
+.agorpa-card { background-color: #031010; color: #FDF5EA; border-radius: 12px; padding: 20px; width: 400px; spacing: 14px; font-family: Inter, sans-serif; font-size: 11pt; }
+.agorpa-row { spacing: 16px; }
+.agorpa-seconds { color: #C4AF95; }
+.agorpa-track { height: 3px; }
+.agorpa-line { background-color: #C4AF95; height: 3px; border-radius: 2px; }
+.agorpa-stop { background-color: #FDF5EA; color: #031010; width: 56px; height: 56px; border-radius: 28px; font-weight: bold; }
+.agorpa-button { color: #FDF5EA; border: 1px solid #C4AF95; border-radius: 8px; padding: 6px 12px; }
+.agorpa-primary { background-color: #FDF5EA; color: #031010; border-color: #FDF5EA; }
+.agorpa-stop:hover, .agorpa-primary:hover { background-color: #C4AF95; }
+.agorpa-button:hover { background-color: #2a3535; }
+.agorpa-primary:hover { background-color: #C4AF95; }
+.agorpa-button:focus, .agorpa-stop:focus { box-shadow: 0 0 0 3px #e9a23b; }

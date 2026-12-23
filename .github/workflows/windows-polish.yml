@@ -1,0 +1,71 @@
+name: Windows polish
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# WP13: every Windows program carries the AGORPA icon and version info (Explorer, Task Manager,
+# SmartScreen and Defender read them), and the window's first run picks the Windows steps.
+jobs:
+  polish:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - run: packaging/release-build.sh
+        shell: bash
+      - name: Icon and version info on every program
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class ResIcons {
+              delegate bool EnumProc(IntPtr module, IntPtr type, IntPtr name, IntPtr param);
+              [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr LoadLibraryExW(string file, IntPtr h, uint flags);
+              [DllImport("kernel32", SetLastError = true)] static extern bool EnumResourceNamesW(IntPtr module, IntPtr type, EnumProc proc, IntPtr param);
+              [DllImport("kernel32")] static extern bool FreeLibrary(IntPtr module);
+              // How many resources of a type (3 = RT_ICON, 14 = RT_GROUP_ICON) the file holds.
+              public static int Count(string path, int type) {
+                  IntPtr m = LoadLibraryExW(path, IntPtr.Zero, 0x2); // LOAD_LIBRARY_AS_DATAFILE
+                  if (m == IntPtr.Zero) throw new Exception("cannot open " + path);
+                  int n = 0;
+                  EnumResourceNamesW(m, (IntPtr)type, (a, b, c, d) => { n++; return true; }, IntPtr.Zero);
+                  FreeLibrary(m);
+                  return n;
+              }
+          }
+          "@
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if (-not $version) { throw 'no version in Cargo.toml' }
+          $programs = 'agorpad', 'agorpa-window', 'agorpa-tray', 'agorpa-chrome-host', 'agorpa-mcp'
+          $bad = @()
+          foreach ($p in $programs) {
+              $path = (Resolve-Path "target/release/$p.exe").Path
+              $v = (Get-Item $path).VersionInfo
+              Write-Host "$p : $($v.CompanyName) | $($v.ProductName) | $($v.FileDescription) | $($v.FileVersion) | $($v.ProductVersion) | $($v.LegalCopyright) | $($v.OriginalFilename)"
+              if ($v.CompanyName -ne 'CAX') { $bad += "$p CompanyName='$($v.CompanyName)'" }
+              if ($v.ProductName -ne 'AGORPA by CAX') { $bad += "$p ProductName='$($v.ProductName)'" }
+              if (-not $v.FileDescription -or $v.FileDescription -eq $p) { $bad += "$p FileDescription='$($v.FileDescription)'" }
+              if ($v.FileVersion -notlike "$version*") { $bad += "$p FileVersion='$($v.FileVersion)' (expected $version)" }
+              if ($v.ProductVersion -notlike "$version*") { $bad += "$p ProductVersion='$($v.ProductVersion)'" }
+              if ($v.LegalCopyright -ne 'Copyright 2026 CAX') { $bad += "$p LegalCopyright='$($v.LegalCopyright)'" }
+              if ($v.OriginalFilename -ne "$p.exe") { $bad += "$p OriginalFilename='$($v.OriginalFilename)'" }
+              # The icon resources inside the exe: one icon group and its seven images.
+              $groups = [ResIcons]::Count($path, 14)
+              $images = [ResIcons]::Count($path, 3)
+              Write-Host "$p icon resources: $groups group(s), $images image(s)"
+              if ($groups -lt 1) { $bad += "$p has no icon group resource" }
+              if ($images -ne 7) { $bad += "$p has $images icon images, expected 7" }
+              if (-not [System.Drawing.Icon]::ExtractAssociatedIcon($path)) { $bad += "${p}: Windows cannot extract its icon" }
+          }
+          # The icon group must hold all seven sizes: read the .ico we embed, and the exe's own resource.
+          $ico = [System.IO.File]::ReadAllBytes((Resolve-Path 'brand/agorpa/agorpa.ico').Path)
+          $n = [BitConverter]::ToUInt16($ico, 4)
+          if ($n -ne 7) { $bad += "brand/agorpa/agorpa.ico holds $n images, expected 7" }
+          if ($bad) { throw ("Version info or icon wrong:`n" + ($bad -join "`n")) }
+          Write-Host 'icons and version info: OK'
+      - name: The window, first-run logic and the built-in checks
+        run: cargo test --locked -p agorpa-window

@@ -1,0 +1,34 @@
+name: Windows security
+
+# WP13: on a real Windows runner, a second local user must not be able to talk to the
+# AGORPA service, and the folders and files must be per-user only. See docs/wp13-security.md.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  other-user:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - name: Build the service and the probe
+        run: cargo build --locked -p agorpad -p agorpa-link
+      - name: Unit tests of the ACL and account logic, on Windows
+        run: cargo test --locked -p agorpad --lib winacl
+      - name: Create the second user and the test folder
+        run: ./tests/windows-security/run.ps1 -Stage prepare
+      - name: Start the real service as the runner user
+        run: ./tests/windows-security/run.ps1 -Stage start
+      - name: "(a) The service's own account is served (positive control)"
+        run: ./tests/windows-security/run.ps1 -Stage own
+      - name: "(d) Folder, socket and database permissions are per-user only"
+        run: ./tests/windows-security/run.ps1 -Stage acl
+      - name: "(b) The second user is refused by the file permissions"
+        run: ./tests/windows-security/run.ps1 -Stage other
+      - name: "(c) The second user is refused by the service even with open permissions"
+        run: ./tests/windows-security/run.ps1 -Stage widen
+      - name: Delete the second user
+        if: always()
+        run: ./tests/windows-security/run.ps1 -Stage cleanup

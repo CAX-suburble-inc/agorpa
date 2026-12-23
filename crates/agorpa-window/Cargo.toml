@@ -1,0 +1,35 @@
+[package]
+name = "agorpa-window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+agorpa-core = { path = "../agorpa-core" }
+agorpa-link = { path = "../agorpa-link" }
+# Royalty-free licence (desktop apps): About must show the AboutSlint widget; see the TRD.
+# Software renderer: no GPU libraries, lowest RAM on the 4 GB laptop.
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+
+# The service is spoken to over D-Bus with plain calls from a helper thread.
+zbus = { version = "6.6", default-features = false, features = ["proxy"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+# App icons are PNG files from the icon theme; this is the decoder Slint already pulls in.
+png = { version = "0.18", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+# Linux talks over the session bus on tokio. Windows has no bus: peer-to-peer over a
+# Unix-domain socket, which zbus supports only on its own default runtime (tokio has no
+# Windows Unix sockets).
+[target.'cfg(unix)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+[target.'cfg(windows)'.dependencies]
+zbus = { version = "6.6", default-features = false, features = ["default-rt", "p2p"] }
+
+# Windows exe icon and version info (build.rs, brand/winres.rs). Only used when building on Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

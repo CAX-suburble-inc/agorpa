@@ -1,0 +1,25 @@
+[licenses]
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib",
+    # Slint is "GPL-3.0-only OR Royalty-free-2.0 OR Software-3.0". Only the royalty-free
+    # branch is allowed (GPL is not), so the build can never fall back to GPL. It needs the
+    # AboutSlint widget in the About screen (see the TRD).
+    "LicenseRef-Slint-Royalty-free-2.0",
+    # Boost licence (permissive), pulled in by Slint on Windows only (clipboard-win, error-code).
+    "BSL-1.0",
+]
+unused-allowed-license = "allow"
+# Our own crates are unpublished and proprietary, so they carry no SPDX licence.
+private = { ignore = true }
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+[advisories]
+# SQLite is compiled in (rusqlite "bundled") on every platform, one version everywhere.
+# One exception, added 2026-12-23: chrono is flagged "unmaintained" (a notice, not a
+# vulnerability; no fixed version exists). It comes in through Slint, which we cannot swap, and
+# through our own date display. Drop this line when Slint or we move off chrono.
+ignore = ["RUSTSEC-2026-0543"]
