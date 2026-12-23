@@ -1,6 +1,6 @@
 AGORPA BY CAX: END-USER LICENCE AGREEMENT AND TERMS OF USE
 
-Version 1.0 (draft). Last updated: 2026-12-23.
+Version 1.0 (draft). Last updated: 2026-12-24.
 
 This agreement is between you and Caris Antony K E, trading as CAX ("CAX", "we"). CAX is a trading name, not a registered company. It covers the AGORPA program, its Chrome extension, its helpers and any updates (together "AGORPA"). By installing or using AGORPA you accept it. If you do not accept it, do not install AGORPA, and ask for a refund as described on the refunds page.
 

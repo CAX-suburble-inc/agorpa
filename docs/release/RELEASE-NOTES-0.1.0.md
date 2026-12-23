@@ -13,7 +13,7 @@ Files
 Known limits
 - Pause and Tuck away are not in this version.
 - Telegram is not on the allow list.
-- On Windows, apps that AGORPA may close are limited to Obsidian for now (pending the real-app test result; see `docs/wp13-windows-acting.md`). Chrome tabs are handled on both systems.
+- On Windows, apps that AGORPA may close are limited to Obsidian for now (tested with the real app; see `docs/wp13-windows-acting.md`). Chrome tabs are handled on both systems.
 - Windows installer is not code-signed in this version.
 - Chrome only for tab sleeping (Firefox is not supported yet).
 - Only GNOME on Ubuntu is supported on Linux.

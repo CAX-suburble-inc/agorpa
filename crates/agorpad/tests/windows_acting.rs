@@ -158,6 +158,16 @@ fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
     panic!("gave up waiting for: {what}");
 }
 
+/// Puts another window in front of `behind`. Windows may give a new program the front, and
+/// the front-window guard would then answer before the guard a test is about.
+fn cover(behind: &Standin) -> Standin {
+    let cover = Standin::start(&["close", "front"]);
+    wait_until("another window to take the front", || {
+        WinOs.foreground() != Some(behind.hwnd)
+    });
+    cover
+}
+
 const LONG_AGO: Duration = Duration::from_secs(300);
 
 fn said(hwnd: u64, word: &str) -> Vec<Said> {
@@ -168,6 +178,7 @@ fn said(hwnd: u64, word: &str) -> Vec<Said> {
 #[ignore = "needs the Windows runner and the stand-in built"]
 fn a_quiet_window_is_closed_politely_after_every_guard_and_exits_by_itself() {
     let mut s = Standin::start(&["close"]);
+    let _cover = cover(&s);
     let mut rig = Rig::new();
     rig.tick(Duration::ZERO);
     assert_ne!(
@@ -232,6 +243,7 @@ fn the_window_in_front_is_refused() {
 #[ignore = "needs the Windows runner and the stand-in built"]
 fn a_window_with_a_save_dialog_open_is_refused() {
     let mut s = Standin::start(&["save-open"]);
+    let _cover = cover(&s);
     let mut rig = Rig::new();
     assert_ne!(rig.os.foreground(), Some(s.hwnd));
     rig.tick(Duration::ZERO);
@@ -252,6 +264,7 @@ fn a_window_with_a_save_dialog_open_is_refused() {
 #[ignore = "needs the Windows runner and the stand-in built"]
 fn a_program_that_answers_with_a_save_dialog_is_left_open_and_alive() {
     let mut s = Standin::start(&["save"]);
+    let _cover = cover(&s);
     let mut rig = Rig::new();
     rig.tick(Duration::ZERO);
     assert_eq!(rig.close(&s, LONG_AGO), said(s.hwnd, "asked"));
@@ -274,6 +287,7 @@ fn a_program_that_answers_with_a_save_dialog_is_left_open_and_alive() {
 #[ignore = "needs the Windows runner and the stand-in built"]
 fn a_program_that_hides_in_the_tray_is_still_open_and_never_killed() {
     let mut s = Standin::start(&["tray"]);
+    let _cover = cover(&s);
     let mut rig = Rig::new();
     rig.tick(Duration::ZERO);
     assert_eq!(rig.close(&s, LONG_AGO), said(s.hwnd, "asked"));
@@ -290,6 +304,7 @@ fn a_program_that_hides_in_the_tray_is_still_open_and_never_killed() {
 #[ignore = "needs the Windows runner and the stand-in built"]
 fn a_hung_program_is_asked_once_and_left_alive() {
     let mut s = Standin::start(&["busy"]);
+    let _cover = cover(&s);
     let mut rig = Rig::new();
     rig.tick(Duration::ZERO);
     assert_eq!(rig.close(&s, LONG_AGO), said(s.hwnd, "asked"));

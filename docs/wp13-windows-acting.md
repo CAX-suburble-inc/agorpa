@@ -100,4 +100,7 @@ Obsidian never loses text under other conditions; the Linux test has the same li
   `workspace.json` make the vault open with the note in the editor, and whether
   `SendInput` reaches Obsidian's editor on a runner are unknown until the job runs.
 - The Windows CPU figure has not been measured.
-- Result of the first runner run: (to fill in)
+- Result (2026-12-24, `windows-2022` runner, Obsidian 1.16.2): the `obsidian` job passed.
+  Refused while in front and with a changed process identity; a marker not yet on disk when
+  the close was posted was on disk after Obsidian closed itself. `obsidian.exe` stays on the
+  allow list. Not tested on a real PC.
