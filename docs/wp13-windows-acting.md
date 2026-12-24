@@ -87,7 +87,7 @@ proves nothing), checks the refusals (in front, reused id), then starts the stan
 brings Obsidian to the front, types a second marker, switches to the stand-in at once and
 closes through the real `WindowsHelper`, all within well under Obsidian's roughly 2 second
 autosave delay. **The test fails (never passes) unless the second marker was provably not on
-disk when the close was posted**; the sequence is retried up to 3 times with a fresh marker,
+disk when the close was posted**; the sequence is retried up to 10 times with a fresh marker (most attempts find it already saved),
 and then the test fails loudly. After the close it requires `closed`, the program exits by
 itself, and both markers are in `note.md`. If the runner is too slow for this to hold, the
 coordinator drops Obsidian from the Windows allow list (see Rule above). Not proven: that

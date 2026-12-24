@@ -481,7 +481,7 @@ fn the_real_obsidian_keeps_its_text_and_closes_only_through_the_guards() {
     };
     let mut b = String::new();
     let mut result = Vec::new();
-    for attempt in 1..=3 {
+    for attempt in 1..=10 {
         b = format!("AGORPAKEEPB{attempt}x{id}");
         bring_to_front(hwnd);
         assert!(in_front(&rig, hwnd), "Obsidian did not come to the front");
@@ -503,7 +503,7 @@ fn the_real_obsidian_keeps_its_text_and_closes_only_through_the_guards() {
     }
     if result.is_empty() {
         panic!(
-            "in 3 attempts the typed text was always already saved (or the switch failed) before the close could be posted, so the unsaved-work guard was not tested"
+            "in 10 attempts the typed text was always already saved (or the switch failed) before the close could be posted, so the unsaved-work guard was not tested"
         );
     }
     assert_eq!(result, said(hwnd, "asked"), "{result:?}");
