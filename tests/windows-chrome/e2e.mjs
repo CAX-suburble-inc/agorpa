@@ -315,7 +315,7 @@ try {
   }
   check(asked().every(l => l.includes('"Sleep it"')), `a card without the label 'Sleep it': ${asked().join(' | ')}`);
   passed(`cards were asked for ${[...askedDomains].sort().join(', ')} with the label "Sleep it" (never for the front tab, the playing tab or the never-sleep domain)`);
-  const oldId = tab('one.test')?.id ?? recent.id;
+  const oldId = recent.id; // read before the wait: the yes can sleep the tab before both cards show
   const slept = await until('one.test asleep', () => tab('one.test')?.asleep && tab('one.test'), 40);
   check(slept.id !== oldId, 'a slept tab keeps its ID');
   passed(`a yes sleeps the tab on the real Windows chain (tab ${oldId} is asleep as ${slept.id})`);
