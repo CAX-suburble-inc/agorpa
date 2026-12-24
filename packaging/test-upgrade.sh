@@ -25,6 +25,9 @@ dpkg-deb -b "$tmp/old" "$tmp/old.deb" >/dev/null
 dpkg -s dbus-user-session >/dev/null 2>&1 && echo "dbus-user-session was installed" ||
     { echo "installing dbus-user-session"; apt-get install -y dbus-user-session >/dev/null; }
 
+# The CI image hands its own account's XDG_RUNTIME_DIR to other users' services.
+grep -n '^XDG_RUNTIME_DIR=' /etc/environment && sed -i '/^XDG_RUNTIME_DIR=/d' /etc/environment
+
 user=agorpatest
 useradd -m "$user"
 loginctl enable-linger "$user"
@@ -36,6 +39,9 @@ for _ in $(seq 30); do
     if ctl show-environment >/dev/null 2>&1; then break; fi
     sleep 1
 done
+# In case it comes from somewhere else: services get this user's own folder and bus.
+ctl set-environment "XDG_RUNTIME_DIR=/run/user/$uid" "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus"
+ls -l "/run/user/$uid/bus"
 pid() { ctl show -p MainPID --value agorpad.service; }
 put() { apt-get install -y --allow-downgrades --reinstall "$1" >/dev/null; }
 fail() { echo "FAIL $1"; ctl status agorpad.service --no-pager || true; exit 1; }
