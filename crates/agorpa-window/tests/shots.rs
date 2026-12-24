@@ -1,9 +1,12 @@
 //! Store and page screenshots, drawn from the real window with made-up data (never the
-//! user's own). Run by hand: `AGORPA_SHOTS=docs/screenshots cargo test -p agorpa-window
-//! --test shots -- --ignored`. Silent: no window opens.
+//! user's own). Run by hand, with the icon folders pointed at nothing so no installed app's
+//! logo gets in: `AGORPA_SHOTS=$PWD/docs/screenshots HOME=/nonexistent XDG_DATA_HOME=/nonexistent
+//! XDG_DATA_DIRS=/nonexistent cargo test -p agorpa-window --test shots -- --ignored`, with
+//! CARGO_HOME and RUSTUP_HOME set if they are under HOME. Silent: no window opens.
 
 use agorpa_window::bus::{Candidate, Event, Fetched, Process, Rule};
-use agorpa_window::{AppWindow, focus, show};
+use agorpa_window::{AppWindow, Palette, focus, show};
+use slint::language::ColorScheme;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ComponentHandle, PhysicalSize, PlatformError, Rgb8Pixel};
@@ -18,11 +21,11 @@ impl Platform for Headless {
 }
 
 const W: u32 = 1280;
-const H: u32 = 800;
+const H: u32 = 720;
 
 fn data() -> Fetched {
     let mut f = Fetched {
-        version: "0.1.0".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
         total_mb: 3738,
         available_mb: 640,
         level: "full".into(),
@@ -30,17 +33,17 @@ fn data() -> Fetched {
         desktop_helper: true,
         chrome_host: true,
         apps: vec![
-            ("org.gnome.Terminal.desktop".into(), "Terminal".into()),
-            ("org.gnome.Calculator.desktop".into(), "Calculator".into()),
+            ("org.example.Terminal.desktop".into(), "Terminal".into()),
+            ("org.example.Calculator.desktop".into(), "Calculator".into()),
         ],
         ..Fetched::default()
     };
     for (name, n, mb) in [
-        ("Rhythmbox", 4, 410),
-        ("LibreOffice Writer", 6, 380),
-        ("Shotwell", 3, 330),
-        ("Document Viewer", 2, 170),
+        ("Music Player", 4, 410),
+        ("Text Editor", 6, 380),
+        ("Photo Viewer", 3, 330),
         ("Files", 1, 180),
+        ("Document Viewer", 2, 170),
     ] {
         f.processes.push(Process {
             name: name.into(),
@@ -50,15 +53,9 @@ fn data() -> Fetched {
         });
     }
     for (kind, key, name, idle, mb) in [
-        ("app", "shotwell.desktop", "Shotwell", 62, 330),
-        (
-            "app",
-            "libreoffice-writer.desktop",
-            "LibreOffice Writer",
-            47,
-            380,
-        ),
-        ("app", "rhythmbox.desktop", "Rhythmbox", 33, 410),
+        ("app", "org.example.Photos.desktop", "Photo Viewer", 62, 330),
+        ("app", "org.example.Editor.desktop", "Text Editor", 47, 380),
+        ("app", "org.example.Music.desktop", "Music Player", 33, 410),
         ("site", "news.example.com", "news.example.com", 95, 140),
         ("site", "video.example.com", "video.example.com", 71, 210),
     ] {
@@ -70,13 +67,22 @@ fn data() -> Fetched {
             mb,
         });
     }
-    f.rules.push(Rule {
-        kind: "app".into(),
-        key: "org.gnome.Nautilus.desktop".into(),
-        name: "Files".into(),
-        level: "ask".into(),
-        shipped: false,
-    });
+    for (kind, key, name, level) in [
+        ("app", "org.example.Music.desktop", "Music Player", "notify"),
+        ("app", "org.example.Files.desktop", "Files", "ask"),
+        ("app", "org.example.Photos.desktop", "Photo Viewer", "ask"),
+        ("site", "news.example.com", "news.example.com", "ask"),
+        ("app", "org.example.Editor.desktop", "Text Editor", "never"),
+        ("site", "mail.example.com", "mail.example.com", "never"),
+    ] {
+        f.rules.push(Rule {
+            kind: kind.into(),
+            key: key.into(),
+            name: name.into(),
+            level: level.into(),
+            shipped: false,
+        });
+    }
     f.events.push(Event {
         time: 1_800_000_000,
         action: "close".into(),
@@ -96,6 +102,7 @@ fn store_screenshots() {
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
     let ui = AppWindow::new().unwrap();
+    ui.global::<Palette>().set_color_scheme(ColorScheme::Dark);
     show::apply(&ui, Some(data()));
     ui.show().unwrap();
     window.set_size(PhysicalSize::new(W, H));
@@ -116,7 +123,11 @@ fn store_screenshots() {
     shoot("2-make-room");
     ui.set_room_note("".into());
     ui.set_focus_step(1);
-    focus::pick(&ui, "org.gnome.Terminal.desktop".into(), "Terminal".into());
+    focus::pick(
+        &ui,
+        "org.example.Terminal.desktop".into(),
+        "Terminal".into(),
+    );
     shoot("3-focus-preview");
     ui.set_tab(1);
     ui.set_focus_step(0);

@@ -65,7 +65,7 @@ Donations are taken by itch.io. If you paid and it does not work for you, you ge
 
 ## Screenshots (upload in this order)
 
-`docs/screenshots/1-dashboard.png`, `2-make-room.png`, `3-focus-preview.png`, `5-rules.png` (1280x800), plus the ask card (to be added).
+`docs/screenshots/1-dashboard.png`, `2-make-room.png`, `3-focus-preview.png`, `5-rules.png` (1280x720, dark theme, made-up data), plus the ask card (to be added).
 
 ## Not decided yet
 
