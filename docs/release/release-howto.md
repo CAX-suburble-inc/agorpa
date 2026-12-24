@@ -40,7 +40,7 @@ You need the itch page first (create it once; `docs/itch-page.md` has all the te
 
 1. itch.io, Dashboard, your project, Edit game, Uploads.
 2. Upload the `.deb` and tick "Linux" for it. Upload the `.exe` and tick "Windows". Do not upload the symbols file.
-3. Set the version on the page to 0.1.0 and put the price in (one price for both files).
+3. Set the version on the page to 0.1.0. Under Pricing choose "$0 or donate" and set the suggested donation to $4.
 4. Paste the SHA-256 lines from `SHA256SUMS.txt` into the description, so buyers can check.
 5. Save. While the page is still Draft or Restricted, use "Download as owner" and test the download.
 6. Set the page Public when you are satisfied.
@@ -61,11 +61,11 @@ butler is itch.io's command-line uploader. It needs your API key, so it is not i
 
 ## 6. GitHub release: keep it a draft
 
-The repository is public. **Never publish the release**: publishing would give the paid files to everyone. Leave it as a Draft, which only people with write access can see; it is the archive of exactly what was sold.
+The repository is public. **Never publish the release**: publishing would hand out the files outside the itch.io page, where donations are asked for. Leave it as a Draft, which only people with write access can see; it is the archive of exactly what was released.
 
 ## 7. Roll back
 
 - Bad build found before the itch page is Public: delete the files on itch.io and upload fixed ones. Delete the draft release and the tag (`git tag -d v0.1.0`, then delete the tag on GitHub from the Tags page), fix, tag again.
-- Bad build found after sales: upload a fixed build as the next version (0.1.1) and delete the bad file in itch.io Uploads, so no new buyer gets it. Buyers keep what they downloaded; say so in a devlog post. Never reuse a version number for different files.
+- Bad build found after people downloaded it: upload a fixed build as the next version (0.1.1) and delete the bad file in itch.io Uploads, so nobody new gets it. People keep what they downloaded; say so in a devlog post. Never reuse a version number for different files.
 - Users' data lives on their own computer (`~/.local/share/agorpa` on Linux, `%APPDATA%\agorpa` on Windows). An upgrade keeps it, and uninstalling keeps it unless they choose to remove it.
 - Keep the last good files (itch upload or earlier GitHub draft) until the next release has been out for a week.

@@ -68,7 +68,7 @@ for d in etc/opt/chrome/native-messaging-hosts etc/chromium/native-messaging-hos
 done
 
 cat >"$stage/usr/share/doc/agorpa/copyright" <<'COPY'
-AGORPA by CAX. Copyright (c) CAX. All rights reserved; sold under the terms on its itch.io page.
+AGORPA by CAX. Copyright (c) CAX. All rights reserved; offered under the terms on its itch.io page.
 Third-party software and fonts are listed with their licences in THIRD-PARTY.txt.gz.
 COPY
 if [ -f "$root/docs/legal/eula.txt" ]; then gzip -9n -c "$root/docs/legal/eula.txt" >"$stage/usr/share/doc/agorpa/EULA.txt.gz"; fi

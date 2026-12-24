@@ -1,6 +1,6 @@
 # itch.io page text (draft)
 
-Page: https://redlord5132.itch.io/agorpa. Kind of project: Downloadable. Genre/category: Tools. Pricing: **USD 4** (paid, one price for Linux and Windows; decided 2026-12-23). Tags: utility, productivity, memory, ram, linux, windows, focus, chrome-extension.
+Page: https://redlord5132.itch.io/agorpa. Kind of project: Downloadable. Genre/category: Tools. Pricing: **$0 or donate** (pay what you want), suggested donation **USD 4**, one download page for Linux and Windows (decided 2026-12-24, replaces the USD 4 price). Tags: utility, productivity, memory, ram, linux, windows, focus, chrome-extension.
 
 ## Short description (the one-line field, max about 100 characters)
 
@@ -24,6 +24,8 @@ AGORPA is a small program for computers that run out of memory. When memory gets
 **Private by design.** No account, no analytics, no network connection of its own. Everything stays on your computer. [Privacy details](https://cax-suburble-inc.github.io/privacy.html)
 
 **Light.** The background service is small; the window uses about 30 MB while it is open.
+
+**Price: pay what you want.** Free is fine. If AGORPA helps, $4 is the suggested donation.
 
 Made with Slint. Built by CAX.
 
@@ -59,7 +61,7 @@ Version on the page: **0.1.0** (the number in `Cargo.toml`; the file names below
 - Refunds: https://cax-suburble-inc.github.io/refunds.html
 - Privacy: https://cax-suburble-inc.github.io/privacy.html
 
-Payment is taken by itch.io. Full refund within 14 days if it does not work for you: email uragor000@gmail.com (details on the refunds page).
+Donations are taken by itch.io. If you paid and it does not work for you, you get a full refund within 14 days: email uragor000@gmail.com (details on the refunds page).
 
 ## Screenshots (upload in this order)
 
@@ -67,4 +69,4 @@ Payment is taken by itch.io. Full refund within 14 days if it does not work for 
 
 ## Not decided yet
 
-Cover image (630x500 recommended) and a banner; the ask-card screenshot; SHA-256 lines to paste from `SHA256SUMS.txt` after the release build.
+A banner (the 630x500 cover is made: `itch-cover.png`, kept with the release downloads); the ask-card screenshot; SHA-256 lines to paste from `SHA256SUMS.txt` after the release build.

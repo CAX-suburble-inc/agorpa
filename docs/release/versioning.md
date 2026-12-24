@@ -10,7 +10,7 @@ Semantic versioning, `MAJOR.MINOR.PATCH`.
 
 | What | Form | Example |
 | --- | --- | --- |
-| First paid release | `0.1.0` (people see "AGORPA 0.1") | `0.1.0` |
+| First release | `0.1.0` (people see "AGORPA 0.1") | `0.1.0` |
 | Fix release | PATCH goes up | `0.1.1` |
 | New features | MINOR goes up, PATCH resets | `0.2.0` |
 | Release candidate | `-rc.N` after the number | `0.1.0-rc.1` |

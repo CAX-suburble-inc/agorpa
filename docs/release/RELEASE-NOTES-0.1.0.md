@@ -1,6 +1,8 @@
 # AGORPA 0.1.0
 
-First paid release, for Linux (Ubuntu 22.04, 24.04, 26.04 with GNOME) and Windows 10 and 11.
+First release, for Linux (Ubuntu 22.04, 24.04, 26.04 with GNOME) and Windows 10 and 11.
+
+Get it at https://redlord5132.itch.io/agorpa: pay what you want, including $0. Suggested: $4.
 
 AGORPA keeps a low-memory computer usable. When memory runs short it finds apps and browser tabs you have not touched for a while and asks you before it closes or sleeps any of them. It acts only on apps on its allow list and only after you switch acting on.
 
