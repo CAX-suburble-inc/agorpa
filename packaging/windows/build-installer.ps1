@@ -25,13 +25,8 @@ foreach ($p in 'agorpad', 'agorpa-window', 'agorpa-chrome-host', 'agorpa-mcp') {
 $tray = Test-Path (Join-Path $bins 'agorpa-tray.exe')
 if ($RequireTray -and -not $tray) { throw "missing $bins\agorpa-tray.exe (the tray program is required)" }
 
-# Chrome IDs, as build-deb.sh does: the development ID always, the Web Store ID when known.
 $extId = (Get-Content (Join-Path $root 'chrome-helper\extension.id') -Raw).Trim()
-$storeFile = Join-Path $root 'chrome-helper\store.id'
-$store = if ($env:AGORPA_STORE_ID) { $env:AGORPA_STORE_ID } elseif (Test-Path $storeFile) { (Get-Content $storeFile -Raw).Trim() } else { '' }
-if ($store -and $store -notmatch '^[a-p]{32}$') { throw 'store ID must be 32 letters a-p' }
 if ($extId -notmatch '^[a-p]{32}$') { throw 'chrome-helper\extension.id must be 32 letters a-p' }
-if ($store -eq $extId) { $store = '' }
 
 $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
 if (-not $makensis) {
@@ -46,7 +41,6 @@ $exe = Join-Path $out "agorpa-setup-$version.exe"
 Remove-Item $exe -ErrorAction SilentlyContinue
 
 $nsisArgs = @('/V2', "/DVERSION=$version", "/DVERSION_NUM=$versionNum", "/DOUTFILE=$exe", "/DROOT=$root", "/DBINDIR=$bins", "/DEXTID=$extId")
-if ($store) { $nsisArgs += "/DSTOREID=$store" }
 if ($tray) { $nsisArgs += '/DWITH_TRAY' }
 # The licence page is shown only when the text exists (docs/legal/eula.txt); silent installs skip it.
 $eula = Join-Path $root 'docs\legal\eula.txt'
@@ -57,4 +51,4 @@ $nsisArgs += (Join-Path $PSScriptRoot 'agorpa.nsi')
 & $makensis @nsisArgs
 if ($LASTEXITCODE -ne 0) { throw "makensis failed with $LASTEXITCODE" }
 if (-not (Test-Path $exe)) { throw "makensis did not write $exe" }
-Write-Host "built $exe (tray: $tray, licence page: $(Test-Path $eula), store ID: $(if ($store) { $store } else { 'none' }))"
+Write-Host "built $exe (tray: $tray, licence page: $(Test-Path $eula))"

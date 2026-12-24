@@ -311,7 +311,6 @@ export component AppWindow inherits Window {
     in property <bool> on-windows;
     in-out property <string> step-note;
     in-out property <bool> login-on;
-    in property <bool> chrome-available;
     // One-time buttons show their done words: after a click, or for a few seconds.
     in-out property <bool> helper-done;
     in-out property <bool> chrome-done;
@@ -633,9 +632,13 @@ export component AppWindow inherits Window {
             if root.step-kind == 3: VerticalLayout {
                 spacing: 12px;
                 Heading { text: "Add the Chrome helper"; font-size: 20px; }
-                Label { text: "A small Chrome extension lets AGORPA put idle tabs to sleep. Without it tabs are left alone."; }
-                ActionButton { text: root.on-windows && !root.chrome-available ? "Open the helper folder" : "Open the Chrome Web Store page"; primary: true; width: 260px; done: root.chrome-done; done-text: root.on-windows && !root.chrome-available ? "✓ Folder opened" : "✓ Store page opened"; clicked => { root.add-chrome(); } }
-                if root.step-note != "": Label { text: root.step-note; color: Theme.muted; }
+                Label { text: "A small Chrome extension lets AGORPA put idle tabs to sleep. Without it tabs are left alone."; wrap: word-wrap; }
+                Label { text: "1. In Chrome, open chrome://extensions"; }
+                Label { text: "2. Turn on Developer mode (top right) and leave it on."; }
+                Label { text: "3. Press Load unpacked and choose the AGORPA helper folder."; }
+                ActionButton { text: "Open the helper folder"; primary: true; width: 200px; clicked => { root.add-chrome(); } }
+                if root.step-note != "": Label { text: root.step-note; color: Theme.muted; wrap: word-wrap; }
+                Label { text: root.chrome-done ? "✓ Chrome helper connected" : "Waiting for the Chrome helper to connect…"; color: root.chrome-done ? Theme.text : Theme.muted; }
             }
             if root.step-kind == 4: VerticalLayout {
                 spacing: 12px;

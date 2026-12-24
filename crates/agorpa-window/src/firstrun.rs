@@ -7,9 +7,6 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The Chrome helper's store page. None until the listing exists (WP11 fills it in).
-pub const CHROME_STORE_URL: Option<&str> = None;
-
 /// One screen of the first run. The numbers are what the Slint screen switches on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
@@ -34,25 +31,6 @@ pub fn steps(windows: bool) -> &'static [Step] {
             Step::Login,
             Step::Done,
         ]
-    }
-}
-
-/// What the Chrome step's button does.
-#[derive(Debug, PartialEq, Eq)]
-pub enum ChromeAction<'a> {
-    /// Open the Chrome Web Store page.
-    Store(&'a str),
-    /// Windows, no store page yet: show the `chrome-helper` folder to load unpacked.
-    Folder,
-    /// Linux, no store page yet.
-    NotYet,
-}
-
-pub fn chrome_action(windows: bool, store: Option<&str>) -> ChromeAction<'_> {
-    match (store, windows) {
-        (Some(url), _) => ChromeAction::Store(url),
-        (None, true) => ChromeAction::Folder,
-        (None, false) => ChromeAction::NotYet,
     }
 }
 
@@ -247,46 +225,41 @@ pub fn install_helper() -> Result<String, String> {
     Ok("Added. Log out and back in to switch it on.".into())
 }
 
-/// Opens a web page in the user's browser.
-fn open_url(url: &str) -> Result<(), String> {
+/// Where the Chrome helper's files are: beside the program (Windows), where the package
+/// puts them (Linux), or in the checkout when run from a build folder.
+pub fn chrome_folder() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    first_extension([
+        exe.parent().map(|dir| dir.join("chrome-helper")),
+        // Linux only: on Windows this path is on the drive's root, where others can write.
+        cfg!(not(windows)).then(|| PathBuf::from("/usr/share/agorpa/chrome-helper")),
+        exe.ancestors()
+            .nth(3)
+            .map(|root| root.join("chrome-helper")),
+    ])
+}
+
+fn first_extension(candidates: [Option<PathBuf>; 3]) -> Option<PathBuf> {
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|dir| dir.join("manifest.json").is_file() && dir.join("background.js").is_file())
+}
+
+/// The Chrome step's button: shows the folder to load in Chrome. The path is in the note
+/// because Chrome's folder chooser does not start there.
+pub fn open_chrome_step() -> Result<String, String> {
+    let folder = chrome_folder().ok_or("The Chrome helper's folder was not found.")?;
     #[cfg(windows)]
     let opener = "explorer.exe";
     #[cfg(not(windows))]
     let opener = "xdg-open";
+    let path = folder.display();
     Command::new(opener)
-        .arg(url)
+        .arg(&folder)
         .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("Could not open the browser: {e}"))
-}
-
-pub fn open_store_page() -> Result<(), String> {
-    let url = CHROME_STORE_URL.ok_or("The Chrome helper arrives with the store listing.")?;
-    open_url(url)
-}
-
-/// The Chrome step's button, on either system. Returns the note to show under it.
-pub fn open_chrome_step() -> Result<String, String> {
-    match chrome_action(cfg!(windows), CHROME_STORE_URL) {
-        ChromeAction::Store(url) => open_url(url).map(|()| String::new()),
-        ChromeAction::NotYet => Err("The Chrome helper arrives with the store listing.".into()),
-        ChromeAction::Folder => {
-            let folder = std::env::current_exe()
-                .ok()
-                .and_then(|exe| Some(exe.parent()?.join("chrome-helper")))
-                .filter(|dir| dir.join("manifest.json").is_file())
-                .ok_or("The Chrome helper's folder was not found next to AGORPA.")?;
-            Command::new("explorer.exe")
-                .arg(&folder)
-                .spawn()
-                .map_err(|e| format!("Could not open the folder: {e}"))?;
-            Ok(
-                "In Chrome open chrome://extensions, turn on Developer mode, press \
-                Load unpacked and choose the folder that just opened."
-                    .into(),
-            )
-        }
-    }
+        .map_err(|_| format!("Could not open it. The folder is {path}"))?;
+    Ok(format!("The folder is {path}"))
 }
 
 /// The "Start AGORPA" button: starts the service for this user, now.
@@ -439,19 +412,18 @@ mod tests {
     }
 
     #[test]
-    fn the_chrome_button_loads_the_folder_on_windows_until_the_store_page_exists() {
-        assert_eq!(chrome_action(true, None), ChromeAction::Folder);
-        assert_eq!(chrome_action(false, None), ChromeAction::NotYet);
-        let url = "https://example.invalid/x";
-        assert_eq!(chrome_action(true, Some(url)), ChromeAction::Store(url));
-        assert_eq!(chrome_action(false, Some(url)), ChromeAction::Store(url));
-    }
-
-    #[test]
-    fn the_chrome_step_says_so_until_the_listing_exists() {
-        if CHROME_STORE_URL.is_none() {
-            assert!(open_store_page().unwrap_err().contains("store listing"));
+    fn the_chrome_helper_folder_is_the_first_that_holds_an_extension() {
+        let base = std::env::temp_dir().join(format!("agorpa-ch-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (half, whole) = (base.join("half"), base.join("whole"));
+        for dir in [&half, &whole] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("manifest.json"), "{}").unwrap();
         }
+        fs::write(whole.join("background.js"), "").unwrap();
+        let found = first_extension([None, Some(half), Some(whole.clone())]);
+        assert_eq!(found, Some(whole));
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

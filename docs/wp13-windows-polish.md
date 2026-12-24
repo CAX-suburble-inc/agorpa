@@ -32,7 +32,7 @@ by system (`firstrun::steps(windows)`, a parameter so Linux tests cover both):
 |---|---|---|
 | Welcome | yes | yes |
 | GNOME helper (log out and back in) | yes | no (the tray program is the helper and is installed with AGORPA) |
-| Chrome helper | store page (when a listing exists) | store page when a listing exists, else opens the installed `chrome-helper` folder with the "Load unpacked" instructions |
+| Chrome helper | load the installed folder unpacked | the same: the button opens the installed `chrome-helper` folder, with the "Load unpacked" steps on screen |
 | Start with login | systemd user unit | the tray program's `Run` entry (`reg.exe`, the same value the installer writes) |
 | Done | yes | yes |
 

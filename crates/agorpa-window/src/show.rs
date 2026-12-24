@@ -61,6 +61,10 @@ pub fn apply(ui: &AppWindow, fetched: Option<Fetched>) {
     ui.set_banner(banner(false, &f.level, f.acting).into());
     ui.set_helper_note(helper_note(f.desktop_helper).into());
     ui.set_chrome_note(chrome_note(f.chrome_host).into());
+    // The setup step stays done once the helper has connected, even if Chrome closes.
+    if f.chrome_host {
+        ui.set_chrome_done(true);
+    }
     ui.set_used_fraction(fraction(f.total_mb, f.available_mb));
     ui.set_used_text(mb_text(f.total_mb.saturating_sub(f.available_mb)).into());
     ui.set_free_text(mb_text(f.available_mb).into());

@@ -51,9 +51,6 @@ function RegValue([string]$path, [string]$name) { (Get-ItemProperty -LiteralPath
 function Gone([string]$path) { -not (Test-Path -LiteralPath $path) }
 
 $ext = (Get-Content (Join-Path $root 'chrome-helper\extension.id') -Raw).Trim()
-$storeFile = Join-Path $root 'chrome-helper\store.id'
-$store = if ($env:AGORPA_STORE_ID) { $env:AGORPA_STORE_ID } elseif (Test-Path $storeFile) { (Get-Content $storeFile -Raw).Trim() } else { '' }
-if ($store -eq $ext) { $store = '' }
 $unkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\AGORPA'
 $runkey = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $hosts = 'Software\Google\Chrome\NativeMessagingHosts\org.cax.agorpa', 'Software\Chromium\NativeMessagingHosts\org.cax.agorpa', 'Software\Microsoft\Edge\NativeMessagingHosts\org.cax.agorpa'
@@ -92,7 +89,7 @@ foreach ($n in 'agorpad.exe', 'agorpa-chrome-host.exe', 'agorpa-mcp.exe') {
 # 2. Silent install.
 $code = Run $installer @('/S', "/D=$dir")
 Check 'silent install exits 0' { if ($code -ne 0) { throw "exit code $code" } }
-foreach ($f in $programs + 'LICENSE', 'org.cax.agorpa.json', 'uninstall.exe', 'chrome-helper\manifest.json', 'chrome-helper\extension.id') {
+foreach ($f in $programs + 'LICENSE', 'org.cax.agorpa.json', 'uninstall.exe', 'chrome-helper\manifest.json', 'chrome-helper\background.js', 'chrome-helper\extension.id') {
     Check "file exists: $f" { Test-Path -LiteralPath (Join-Path $dir $f) }
 }
 Check 'the installed programs are exactly the expected ones (no test tool, no stand-in)' {
@@ -117,9 +114,10 @@ Check 'manifest path is the installed host and exists' {
     if ($m.path -ne (Join-Path $dir 'agorpa-chrome-host.exe')) { throw "path is $($m.path)" }
     Test-Path -LiteralPath $m.path
 }
-Check 'manifest allowed_origins match the development ID (and store ID)' {
-    $want = @("chrome-extension://$ext/"); if ($store) { $want += "chrome-extension://$store/" }
-    if (($m.allowed_origins -join ',') -ne ($want -join ',')) { throw "got $($m.allowed_origins -join ',')" }
+Check 'the unpacked Chrome helper has the right ID and the host accepts only it' {
+    python -I (Join-Path $root 'packaging\check-chrome-helper.py') (Join-Path $dir 'chrome-helper') $manifestPath | Out-Host # or Check swallows the reason
+    if ($LASTEXITCODE -ne 0) { throw 'see above' }
+    $true
 }
 foreach ($h in $hosts) {
     Check "registry: $h" { if ((RegDefault $h) -ne $manifestPath) { throw "value is $(RegDefault $h)" } }
@@ -134,9 +132,6 @@ Check 'registry: Add/Remove Programs entry' {
     if ($e.DisplayName -ne 'AGORPA by CAX' -or $e.Publisher -ne 'CAX' -or $e.InstallLocation -ne $dir) { throw 'name, publisher or location wrong' }
     if ($e.UninstallString -ne "`"$(Join-Path $dir 'uninstall.exe')`"") { throw "UninstallString is $($e.UninstallString)" }
     if (-not $e.DisplayVersion -or -not $e.DisplayIcon -or $e.NoModify -ne 1 -or $e.NoRepair -ne 1 -or $e.EstimatedSize -lt 1) { throw 'version, icon, NoModify, NoRepair or size missing' }
-}
-if ($store) {
-    Check 'registry: Chrome extension offer' { (RegValue "Software\Google\Chrome\Extensions\$store" 'update_url') -eq 'https://clients2.google.com/service/update2/crx' }
 }
 Check 'Start menu shortcut' { Test-Path $shortcut }
 
@@ -168,7 +163,6 @@ foreach ($f in $programs + 'LICENSE', 'THIRD-PARTY.txt', 'org.cax.agorpa.json', 
 foreach ($h in $hosts) { Check "registry removed: $h" { -not (Test-Path "HKCU:\$h") } }
 Check 'registry removed: autostart' { -not (RegValue $runkey 'AGORPA') }
 Check 'registry removed: Add/Remove Programs entry' { -not (Test-Path "HKCU:\$unkey") }
-if ($store) { Check 'registry removed: Chrome extension offer' { -not (Test-Path "HKCU:\Software\Google\Chrome\Extensions\$store") } }
 Check 'Start menu shortcut removed' { Gone $shortcut }
 Check 'user data kept' { Test-Path (Join-Path $data 'marker.txt') }
 Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue

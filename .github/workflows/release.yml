@@ -72,6 +72,9 @@ jobs:
             test -x /usr/lib/agorpa/$p
             if ldd /usr/lib/agorpa/$p | grep "not found"; then exit 1; fi
           done
+          for d in /etc/opt/chrome /etc/chromium; do
+            python3 -I packaging/check-chrome-helper.py /usr/share/agorpa/chrome-helper $d/native-messaging-hosts/org.cax.agorpa.json
+          done
           sudo apt-get purge -y agorpa
       # The debug symbols are for tracing crash reports; they are not part of the sale.
       - run: tar -czf "target/deb/agorpa-symbols-${{ needs.version.outputs.version }}.tar.gz" -C target/deb symbols

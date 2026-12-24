@@ -124,13 +124,16 @@ jobs:
               /usr/share/doc/agorpa/THIRD-PARTY.txt.gz; do
             test -e "$f" || { echo "missing $f"; exit 1; }
           done
+          for d in /etc/opt/chrome /etc/chromium; do
+            python3 -I packaging/check-chrome-helper.py /usr/share/agorpa/chrome-helper $d/native-messaging-hosts/org.cax.agorpa.json
+          done
           systemd-analyze --user verify /usr/lib/systemd/user/agorpad.service
           desktop-file-validate /usr/share/applications/org.cax.Agorpa.desktop
           for p in agorpad agorpa-window agorpa-chrome-host agorpa-mcp; do
             if ldd /usr/lib/agorpa/$p | grep "not found"; then exit 1; fi
           done
           # Nothing in the package may be writable by anyone but root.
-          if find /usr/lib/agorpa /usr/share/gnome-shell/extensions/agorpa@cax.local /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io -perm /022 | grep .; then exit 1; fi
+          if find /usr/lib/agorpa /usr/share/agorpa /usr/share/gnome-shell/extensions/agorpa@cax.local /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io -perm /022 | grep .; then exit 1; fi
       - name: Removing it leaves nothing behind
         run: |
           sudo apt-get purge -y agorpa

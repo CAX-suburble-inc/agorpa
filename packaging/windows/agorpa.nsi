@@ -2,7 +2,7 @@
 ; Built by build-installer.ps1, which passes these defines:
 ;   VERSION, OUTFILE, ROOT (repo folder), BINDIR (folder with the release programs),
 ;   EXTID (Chrome extension development ID), and optionally
-;   STOREID (Chrome Web Store ID), THIRDPARTY (path of THIRD-PARTY.txt), WITH_TRAY,
+;   THIRDPARTY (path of THIRD-PARTY.txt), WITH_TRAY,
 ;   EULA (path of the licence text shown on a "License Agreement" page; the page is left
 ;   out when it is not given, and NSIS skips it in silent mode anyway).
 ; The icon is ${ROOT}\brand\agorpa\agorpa.ico; it is left out (NSIS default icon) if missing.
@@ -295,9 +295,6 @@ Section "-AGORPA" SecMain
   Call EscapeBackslashes
   Pop $R0
   StrCpy $R1 '"chrome-extension://${EXTID}/"'
-  !ifdef STOREID
-    StrCpy $R1 '$R1,"chrome-extension://${STOREID}/"'
-  !endif
   ; Chrome requires UTF-8 (no BOM). FileWrite would write the ANSI code page, which breaks
   ; a path with a letter such as the e in Zoe-with-diaeresis, so convert to UTF-8 and write the bytes.
   StrCpy $R2 '{"name":"${HOSTNAME}","description":"AGORPA by CAX","path":"$R0","type":"stdio","allowed_origins":[$R1]}$\n'
@@ -323,13 +320,6 @@ Section "-AGORPA" SecMain
   WriteRegStr HKCU "Software\Google\Chrome\NativeMessagingHosts\${HOSTNAME}" "" "$INSTDIR\${HOSTNAME}.json"
   WriteRegStr HKCU "Software\Chromium\NativeMessagingHosts\${HOSTNAME}" "" "$INSTDIR\${HOSTNAME}.json"
   WriteRegStr HKCU "Software\Microsoft\Edge\NativeMessagingHosts\${HOSTNAME}" "" "$INSTDIR\${HOSTNAME}.json"
-
-  ; Offer the Web Store extension to Chrome. NOT verified: whether Chrome honours this
-  ; per-user (HKCU) key; the documented one is HKLM\...\Wow6432Node, which needs admin and
-  ; is deliberately not used. Needs a real-Chrome check (docs/wp13-installer.md).
-  !ifdef STOREID
-    WriteRegStr HKCU "Software\Google\Chrome\Extensions\${STOREID}" "update_url" "https://clients2.google.com/service/update2/crx"
-  !endif
 
   ; The shortcut shows the program's own icon. shortcut: no AppUserModelID on it (stock NSIS
   ; has no plug-in for that), so the window does not set one either: Windows then groups the
@@ -446,9 +436,6 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\${HOSTNAME}"
   DeleteRegKey HKCU "Software\Chromium\NativeMessagingHosts\${HOSTNAME}"
   DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\${HOSTNAME}"
-  !ifdef STOREID
-    DeleteRegKey HKCU "Software\Google\Chrome\Extensions\${STOREID}"
-  !endif
   DeleteRegValue HKCU "${RUNKEY}" "AGORPA"
   DeleteRegKey HKCU "${UNKEY}"
   Push "Uninstalled."

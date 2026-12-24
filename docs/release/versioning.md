@@ -24,7 +24,7 @@ Only `-rc.N` is accepted as a pre-release suffix.
 | --- | --- | --- | --- |
 | Cargo.toml, Cargo.lock, `--version`, About, installer file name | `0.1.0` | `0.1.0-rc.1` | as written |
 | Debian package | `0.1.0` | `0.1.0~rc.1` | Debian sorts `~` before the release, so the candidate is older than the final |
-| Chrome `manifest.json` | `0.1.0` | `0.1.0.1` | Chrome allows only 1 to 4 dot-separated integers. A candidate is sent to the store only for testing, never alongside the final |
+| Chrome `manifest.json` | `0.1.0` | `0.1.0.1` | Chrome allows only 1 to 4 dot-separated integers. Loaded unpacked from the install folder |
 | Windows file-version resource | `0.1.0.0` | `0.1.0.1` | Windows wants four numbers |
 | GNOME `metadata.json` | `version-name` is the number; `version` stays a whole number that only goes up when the extension package changes for extensions.gnome.org | | the GNOME site requires an integer |
 
@@ -34,7 +34,7 @@ Only `-rc.N` is accepted as a pre-release suffix.
 packaging/bump-version.sh 0.1.1
 ```
 
-It edits Cargo.toml, Cargo.lock, the Chrome manifest, the GNOME `version-name` and the docs that quote the number (the lines "Current version", the `.deb` name and the Chrome zip name), prints every file it changed, then checks that everything agrees. Running it twice changes nothing the second time. It does not commit or tag.
+It edits Cargo.toml, Cargo.lock, the Chrome manifest, the GNOME `version-name` and the docs that quote the number (the lines "Current version", and the `.deb` name), prints every file it changed, then checks that everything agrees. Running it twice changes nothing the second time. It does not commit or tag.
 
 ## The check
 

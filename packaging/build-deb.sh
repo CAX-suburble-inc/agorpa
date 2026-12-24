@@ -49,32 +49,23 @@ for uuid in "$legacy_uuid" "$modern_uuid"; do
     find "$ext" -type d -exec chmod 0755 {} +
 done
 
+# The Chrome helper, to load unpacked in chrome://extensions. Its manifest key gives it
+# the one ID the host accepts.
+helper=$stage/usr/share/agorpa/chrome-helper
+mkdir -p "$helper"
+for file in manifest.json background.js extension.id; do
+    install -m 0644 "$root/chrome-helper/$file" "$helper/$file"
+done
+
 # Lets AGORPA's Chrome extension, and no other, start the host. Chrome and Chromium read
 # these system folders; the files are not in anyone's home.
 id=$(cat "$root/chrome-helper/extension.id")
-# Once the Chrome Web Store listing exists, its ID is in chrome-helper/store.id (or in
-# AGORPA_STORE_ID for a test). It is allowed too, and Chrome is told to offer it.
-store=${AGORPA_STORE_ID:-$(cat "$root/chrome-helper/store.id" 2>/dev/null || true)}
-case $store in *[!a-p]*) echo "store ID must be 32 letters a-p" >&2; exit 1 ;; esac
-[ -z "$store" ] || [ ${#store} -eq 32 ] || { echo "store ID must be 32 letters a-p" >&2; exit 1; }
-origins=$(printf '"chrome-extension://%s/"' "$id")
-if [ -n "$store" ] && [ "$store" != "$id" ]; then origins=$(printf '%s,"chrome-extension://%s/"' "$origins" "$store"); fi
-manifest=$(printf '{"name":"org.cax.agorpa","description":"AGORPA by CAX","path":"/usr/lib/agorpa/agorpa-chrome-host","type":"stdio","allowed_origins":[%s]}\n' "$origins")
+manifest=$(printf '{"name":"org.cax.agorpa","description":"AGORPA by CAX","path":"/usr/lib/agorpa/agorpa-chrome-host","type":"stdio","allowed_origins":["chrome-extension://%s/"]}\n' "$id")
 for d in etc/opt/chrome/native-messaging-hosts etc/chromium/native-messaging-hosts; do
     mkdir -p "$stage/$d"
     printf '%s\n' "$manifest" >"$stage/$d/org.cax.agorpa.json"
     chmod 0644 "$stage/$d/org.cax.agorpa.json"
 done
-
-# Chrome and Chromium offer an extension named in these folders, from the Web Store, with
-# one "Enable" click. Nothing is installed behind the user's back.
-if [ -n "$store" ]; then
-    for d in usr/share/google-chrome/extensions usr/share/chromium/extensions; do
-        mkdir -p "$stage/$d"
-        printf '{"external_update_url":"https://clients2.google.com/service/update2/crx"}\n' >"$stage/$d/$store.json"
-        chmod 0644 "$stage/$d/$store.json"
-    done
-fi
 
 cat >"$stage/usr/share/doc/agorpa/copyright" <<'COPY'
 AGORPA by CAX. Copyright (c) CAX. All rights reserved; sold under the terms on its itch.io page.

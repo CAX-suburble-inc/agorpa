@@ -16,4 +16,5 @@ Known limits
 - On Windows, apps that AGORPA may close are limited to Obsidian for now (tested with the real app; see `docs/wp13-windows-acting.md`). Chrome tabs are handled on both systems.
 - Windows installer is not code-signed in this version.
 - Chrome only for tab sleeping (Firefox is not supported yet).
+- The Chrome helper is added by hand, once: `chrome://extensions`, Developer mode on (leave it on), Load unpacked, choose the helper folder (`/usr/share/agorpa/chrome-helper` on Linux, `%LOCALAPPDATA%\Programs\AGORPA\chrome-helper` on Windows). Chrome may remind you that developer-mode extensions are on. To update AGORPA, close Chrome first (the Windows installer will not run while the helper is in use), then open it again afterwards.
 - Only GNOME on Ubuntu is supported on Linux.

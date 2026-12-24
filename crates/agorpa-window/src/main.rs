@@ -256,7 +256,6 @@ fn first_run(ui: &AppWindow) {
     };
     ui.set_on_windows(cfg!(windows));
     ui.set_step_total(steps.len() as i32);
-    ui.set_chrome_available(firstrun::CHROME_STORE_URL.is_some());
     if firstrun::needed() {
         show_step(ui, 1);
     }
@@ -310,9 +309,15 @@ fn first_run(ui: &AppWindow) {
         let weak = ui.as_weak();
         move || {
             if let Some(ui) = weak.upgrade() {
-                then_note(&ui, firstrun::open_chrome_step, |ui| {
-                    ui.set_chrome_done(true)
-                });
+                // The service has to run to see the helper connect.
+                then_note(
+                    &ui,
+                    || {
+                        let _ = firstrun::start_service();
+                        firstrun::open_chrome_step()
+                    },
+                    |_| {},
+                );
             }
         }
     });

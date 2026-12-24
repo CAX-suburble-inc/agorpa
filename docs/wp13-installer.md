@@ -5,12 +5,11 @@ One file, `agorpa-setup-<version>.exe`, built with NSIS. It installs for the cur
 ## What it does
 
 - Copies the programs to `%LOCALAPPDATA%\Programs\AGORPA`: `agorpad.exe`, `agorpa-window.exe`, `agorpa-chrome-host.exe`, `agorpa-mcp.exe`, `agorpa-tray.exe` (once the tray crate is merged), `LICENSE`, `THIRD-PARTY.txt`, the `chrome-helper\` folder (for loading the extension by hand) and `uninstall.exe`.
-- Writes `org.cax.agorpa.json` (Chrome's native-messaging manifest, as UTF-8 without a byte order mark, converted with `WideCharToMultiByte` and written as bytes, so a folder or user name such as "Zoe" with a diaeresis works) with the real path to `agorpa-chrome-host.exe`. Only AGORPA's own extension IDs may start the host (the development ID, plus the store ID when `chrome-helper/store.id` exists).
+- Writes `org.cax.agorpa.json` (Chrome's native-messaging manifest, as UTF-8 without a byte order mark, converted with `WideCharToMultiByte` and written as bytes, so a folder or user name such as "Zoe" with a diaeresis works) with the real path to `agorpa-chrome-host.exe`. Only AGORPA's own extension ID may start the host.
 - Registry, all under `HKCU`:
   - `Software\Google\Chrome\NativeMessagingHosts\org.cax.agorpa`, and the `Chromium` and `Microsoft\Edge` equivalents: default value = the manifest path.
   - `Software\Microsoft\Windows\CurrentVersion\Run`, value `AGORPA` = the tray program (it starts the service hidden). Written when the box "Start AGORPA when I sign in" on the components page is ticked (ticked by default, decided 2026-12-23; silent installs keep it ticked), and skipped while no tray program is in the build. `/NOAUTOSTART` unticks it.
   - `Software\Microsoft\Windows\CurrentVersion\Uninstall\AGORPA`: the Add/Remove Programs entry.
-  - With a store ID: `Software\Google\Chrome\Extensions\<id>` value `update_url` (the Chrome offer, see below).
 - A Start menu shortcut "AGORPA" for the window.
 
 ## Quitting a running copy (install over it, and uninstall)
@@ -37,9 +36,9 @@ Uninstall order: programs and files first (`Delete /REBOOTOK`; a file that is st
 
 A silent uninstaller started plainly returns at once (Windows copies it to a temp folder first). To wait for it, run `uninstall.exe /S _?=<folder>`; it then leaves `uninstall.exe` and the empty folder behind for you to delete.
 
-## The Chrome offer (not verified)
+## The Chrome helper
 
-With a store ID the installer writes the HKCU `Extensions\<id>` key so that Chrome offers the extension at its next start (one Enable click). Whether Chrome honours that key per user is not verified; the documented key is the HKLM one, which needs administrator rights and is not used. See [chrome-auto-setup.md](chrome-auto-setup.md). Until the store listing exists there is no ID and none of this runs.
+The installer offers Chrome nothing: the user loads the installed `chrome-helper` folder once (Developer mode, Load unpacked).
 
 ## Build and CI
 
@@ -60,5 +59,5 @@ With a store ID the installer writes the HKCU `Extensions\<id>` key so that Chro
 1. Download `agorpa-setup-<version>.exe` from the draft release (see [release-howto.md](release/release-howto.md)).
 2. Double-click `agorpa-setup-<version>.exe`. If SmartScreen appears, click "More info", then "Run anyway" (expected for an unsigned file). Note exactly what you saw.
 3. Click through (the default folder is fine), tick "Start AGORPA now" and finish. You should see the AGORPA icon near the clock and "AGORPA" in the Start menu.
-4. Open Chrome: `chrome://extensions` should not need anything for the host; load the extension from `...\Programs\AGORPA\chrome-helper` (developer mode, "Load unpacked") if it is not offered.
+4. Open Chrome: the host needs nothing. Load the extension from `...\Programs\AGORPA\chrome-helper` (`chrome://extensions`, Developer mode, "Load unpacked").
 5. Uninstall: Settings, Apps, "AGORPA by CAX", Uninstall (or run `uninstall.exe` in the install folder). It asks whether to delete your data; answer No to keep it. The icon should disappear and the folder should be gone.

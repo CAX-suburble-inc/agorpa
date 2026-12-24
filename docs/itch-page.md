@@ -16,7 +16,7 @@ AGORPA is a small program for computers that run out of memory. When memory gets
 - **Asks first, every time.** Nothing closes without your answer. Apps with unsaved work are left open.
 - **Make room now.** One button: it asks about the biggest idle things, one at a time.
 - **Focus mode.** Pick the app you are working in, see what would rest around it, untick anything, start. It ends on its own timer or when you say.
-- **Idle browser tabs** sleep through a small free Chrome extension (optional). It sends site names to AGORPA on your computer, never page content, and nothing goes online.
+- **Idle browser tabs** sleep through a small Chrome extension that comes with AGORPA (optional; you add it to Chrome by hand, once). It sends site names to AGORPA on your computer, never page content, and nothing goes online.
 - **Background services** you installed yourself (a local server, say) can be stopped when unused and started again from the window.
 - **Works with AI assistants** through an optional read-only connection: status, biggest programs, what AGORPA did, your rules.
 - **Real app icons**, a plain Rules screen, and an Activity log that deletes itself after 7 days.
@@ -48,7 +48,8 @@ Version on the page: **0.1.0** (the number in `Cargo.toml`; the file names below
 ## Install notes (second text block)
 
 1. Download the file for your system. Linux: install the `.deb` as above. Windows: run `agorpa-setup-0.1.0.exe` (More info, Run anyway if SmartScreen appears).
-2. Open AGORPA from the app menu (Start menu on Windows). A short setup page shows what is missing (helper, Chrome extension) with one button each.
+2. Open AGORPA from the app menu (Start menu on Windows). A short setup page shows what is missing, with a button for each.
+   - Chrome tabs (optional, by hand, once): open `chrome://extensions`, turn on **Developer mode** and leave it on, press **Load unpacked** and choose the AGORPA helper folder (the setup page opens it and shows its path). To update AGORPA, close Chrome first (the Windows installer will not run while the helper is in use), then open it again afterwards.
 3. Acting is off until you switch it on (the top-bar menu on Linux, the tray icon on Windows): until then AGORPA only watches.
 4. To remove it: Linux `sudo apt remove agorpa`; Windows, Settings, Apps, AGORPA. Your rules and 7-day log stay on your computer until you delete them.
 

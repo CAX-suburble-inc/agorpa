@@ -37,7 +37,6 @@ def deb(v):
 
 CARGO_VERSION = re.compile(r'(?ms)(^\[workspace\.package\].*?^version = ")([^"]*)(")')
 DEB_NAME = re.compile(r"(agorpa_)(\d[^_\s]*)(_amd64\.deb)")
-ZIP_NAME = re.compile(r"(agorpa-chrome-helper-)([0-9.]+)(\.zip)")
 
 
 def cargo_version(root):
@@ -79,7 +78,7 @@ def targets(root, v):
     ]
     for doc in sorted((root / "docs").rglob("*.md")):
         text = doc.read_text()
-        for pattern, value in ((DOC_MARK, v), (DEB_NAME, deb(v)), (ZIP_NAME, chrome(v))):
+        for pattern, value in ((DOC_MARK, v), (DEB_NAME, deb(v))):
             if pattern.search(text):
                 out.append((doc, pattern, value))
     return out
