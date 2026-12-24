@@ -4,17 +4,17 @@ Page: https://redlord5132.itch.io/agorpa. Kind of project: Downloadable. Genre/c
 
 ## Short description (the one-line field, max about 100 characters)
 
-Keeps a low-memory computer usable. It asks before it closes idle apps or sleeps idle tabs.
+Keeps a low-memory computer usable. Asks first; after two yeses, a countdown with Stop.
 
 ## Description (paste into the page)
 
 **Room for what you are doing.**
 
-AGORPA is a small program for computers that run out of memory. When memory gets short, it finds the apps and browser tabs you have not touched for a while, and **asks you** before it closes or sleeps any of them. You answer Close it, Not now or Never close this. It learns what you are happy to let go, and leaves the rest alone.
+AGORPA is a small program for computers that run out of memory. When memory gets short, it finds the apps and browser tabs you have not touched for a while, and **asks you first** before it closes or sleeps one. You answer Close it, Not now or Never close this. It learns what you are happy to let go, and leaves the rest alone.
 
 **What you get**
-- **Asks first, every time.** Nothing closes without your answer. Apps with unsaved work are left open.
-- **Make room now.** One button: it asks about the biggest idle things, one at a time.
+- **Asks first.** It asks first; after two yeses for the same app or site, it shows a 15 s countdown with Stop instead. Acting is off until you switch it on. Apps with unsaved work are left open.
+- **Make room now.** One button: it goes through the biggest idle things, one at a time.
 - **Focus mode.** Pick the app you are working in, see what would rest around it, untick anything, start. It ends on its own timer or when you say.
 - **Idle browser tabs** sleep through a small Chrome extension that comes with AGORPA (optional; you add it to Chrome by hand, once). It sends site names to AGORPA on your computer, never page content, and nothing goes online.
 - **Background services** you installed yourself (a local server, say) can be stopped when unused and started again from the window.

@@ -4,7 +4,7 @@ First release, for Linux (Ubuntu 22.04, 24.04, 26.04 with GNOME) and Windows 10 
 
 Get it at https://redlord5132.itch.io/agorpa: pay what you want, including $0. Suggested: $4.
 
-AGORPA keeps a low-memory computer usable. When memory runs short it finds apps and browser tabs you have not touched for a while and asks you before it closes or sleeps any of them. It acts only on apps on its allow list and only after you switch acting on.
+AGORPA keeps a low-memory computer usable. When memory runs short it finds apps and browser tabs you have not touched for a while and asks you first before it closes or sleeps one. After two yeses for the same app or site, it shows a 15 s countdown with Stop instead. Acting is off until you switch it on, and it closes only apps on its allow list.
 
 Files
 - `agorpa_0.1.1_amd64.deb` (Linux): `sudo apt install ./agorpa_0.1.1_amd64.deb`
