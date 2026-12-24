@@ -2,7 +2,7 @@
 
 All notable changes. Version numbers follow `docs/release/versioning.md`.
 
-## 0.1.0 (first paid release, not yet published)
+## 0.1.1 (first release, not yet published)
 
 - Memory watch with plain names, history kept 7 days, nothing about page contents or file names stored.
 - Ask-first closing of allow-listed idle apps, sleeping idle Chrome tabs, Make room now, Focus mode (rest everything except one task), Stop shortcut, "Acting" switch (off by default).

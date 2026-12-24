@@ -134,7 +134,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agorpa-chrome-host"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "agorpa-core",
  "agorpa-link",
@@ -147,11 +147,11 @@ dependencies = [
 
 [[package]]
 name = "agorpa-core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "agorpa-link"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "uds_windows",
  "zbus 6.6.0",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "agorpa-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "agorpa-link",
  "serde_json",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "agorpa-tray"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "agorpa-core",
  "agorpa-link",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "agorpa-window"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "agorpa-core",
  "agorpa-link",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "agorpad"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "agorpa-core",
  "agorpa-link",

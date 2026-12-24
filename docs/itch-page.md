@@ -31,15 +31,15 @@ Made with Slint. Built by CAX.
 
 ## System requirements
 
-Version on the page: **0.1.0** (the number in `Cargo.toml`; the file names below change with it).
+Version on the page: **0.1.1** (the number in `Cargo.toml`; the file names below change with it).
 
-**Linux** (upload `agorpa_0.1.0_amd64.deb`, tick Linux)
+**Linux** (upload `agorpa_0.1.1_amd64.deb`, tick Linux)
 - Ubuntu 22.04, 24.04 or 26.04 with the GNOME desktop (Wayland or X11), 64-bit (amd64).
-- Install: double-click the file in the Files app, or run `sudo apt install ./agorpa_0.1.0_amd64.deb`. A small GNOME Shell helper is included.
+- Install: double-click the file in the Files app, or run `sudo apt install ./agorpa_0.1.1_amd64.deb`. A small GNOME Shell helper is included.
 - Chrome helper (optional, for sleeping tabs): Google Chrome or Chromium installed as a `.deb` (not the snap).
 - Other distributions and desktops: not supported yet.
 
-**Windows** (upload `agorpa-setup-0.1.0.exe`, tick Windows)
+**Windows** (upload `agorpa-setup-0.1.1.exe`, tick Windows)
 - Windows 10 or 11, 64-bit.
 - Per-user installer: no administrator rights needed. Installs under your own account and adds a tray icon. The installer has a box "Start AGORPA when I sign in" (ticked; untick it if you prefer to start it yourself).
 - The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. (This page lists a SHA-256 for the file so you can check it.)
@@ -49,7 +49,7 @@ Version on the page: **0.1.0** (the number in `Cargo.toml`; the file names below
 
 ## Install notes (second text block)
 
-1. Download the file for your system. Linux: install the `.deb` as above. Windows: run `agorpa-setup-0.1.0.exe` (More info, Run anyway if SmartScreen appears).
+1. Download the file for your system. Linux: install the `.deb` as above. Windows: run `agorpa-setup-0.1.1.exe` (More info, Run anyway if SmartScreen appears).
 2. Open AGORPA from the app menu (Start menu on Windows). A short setup page shows what is missing, with a button for each.
    - Chrome tabs (optional, by hand, once): open `chrome://extensions`, turn on **Developer mode** and leave it on, press **Load unpacked** and choose the AGORPA helper folder (the setup page opens it and shows its path). To update AGORPA, close Chrome first (the Windows installer will not run while the helper is in use), then open it again afterwards.
 3. Acting is off until you switch it on (the top-bar menu on Linux, the tray icon on Windows): until then AGORPA only watches.

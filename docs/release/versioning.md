@@ -1,6 +1,6 @@
 # Version numbering
 
-Current version: `0.1.0`
+Current version: `0.1.1`
 
 One number for the whole product, written once in the root `Cargo.toml` (`[workspace.package] version`). Every crate uses `version.workspace = true`. The About screen, `agorpad --version`, `agorpa-window --version`, `agorpa-mcp --version`, the `.deb`, the Windows installer (file name and the Add/Remove entry) and the Chrome and GNOME helpers all follow it.
 
@@ -10,7 +10,7 @@ Semantic versioning, `MAJOR.MINOR.PATCH`.
 
 | What | Form | Example |
 | --- | --- | --- |
-| First release | `0.1.0` (people see "AGORPA 0.1") | `0.1.0` |
+| First release | `0.1.1` (people see "AGORPA 0.1") | `0.1.1` |
 | Fix release | PATCH goes up | `0.1.1` |
 | New features | MINOR goes up, PATCH resets | `0.2.0` |
 | Release candidate | `-rc.N` after the number | `0.1.0-rc.1` |
