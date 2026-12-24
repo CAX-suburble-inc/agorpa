@@ -52,7 +52,7 @@ Checked by the script (each prints PASS or fails with what it saw):
    the list returns.
 9. Chrome closes: host exits, tabs dropped.
 10. Privacy: a marker in path, query and title appears nowhere in the data folder or
-    service output; no domain in either.
+    service output; no domain in the service output (the data folder keeps domains by design).
 
 ## Code changes this needed
 

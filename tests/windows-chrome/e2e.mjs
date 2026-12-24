@@ -329,13 +329,12 @@ try {
   passed('the tab in front, the one playing sound and the never-sleep one stay awake');
 
   // ---- AGORPA never wakes a tab; only the user does ----
-  const second = await (async () => {
-    const t = tab('other.test');
-    await sleepMs(0);
-    check(await askSleep(t) === 'Ready', `other.test is not ready: ${await askSleep(t)}`);
-    return t;
-  })();
-  check(await outcomeOf(second, () => wintest('sleep', second.host, String(second.id))) === 'slept', 'second sleep');
+  const second = tab('other.test');
+  // 'sleep' runs the service's check and, when it passes, sends the command: it says 'sent'.
+  check(await outcomeOf(second, () => {
+    const said = askSleep(second);
+    check(said === 'sent', `other.test is not ready: ${said}`);
+  }) === 'slept', 'second sleep');
   await until('other.test asleep', () => tab('other.test')?.asleep);
   await sleepMs(10000);
   check(tab('one.test').asleep && tab('other.test').asleep, 'a slept tab woke by itself');
@@ -396,10 +395,9 @@ try {
   for (const [name, bytes] of Object.entries({ 'data folder': stored, 'service output': service_out, 'test views': tests })) {
     check(!bytes.includes(MARK), `the marker is in the ${name}`);
   }
-  for (const [name, bytes] of Object.entries({ 'data folder': stored, 'service output': service_out })) {
-    check(!bytes.includes('.test'), `a domain is in the ${name}`);
-  }
-  passed(`privacy: the marker is nowhere (data folder ${stored.length} B, service output ${service_out.length} B); no domain in either`);
+  // The data folder keeps domains by design (the never-sleep list, the log of what was done).
+  check(!service_out.includes('.test'), 'a domain is in the service output');
+  passed(`privacy: the marker is nowhere (data folder ${stored.length} B, service output ${service_out.length} B); no domain in the service output`);
   console.log('ALL PASSED');
 } catch (e) {
   failed = true;
