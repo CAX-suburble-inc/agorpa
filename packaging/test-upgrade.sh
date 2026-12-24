@@ -21,10 +21,16 @@ sed -i 's/^RestartSec=.*/RestartSec=3/' "$unit"
 touch -d 2020-01-01 "$unit"
 dpkg-deb -b "$tmp/old" "$tmp/old.deb" >/dev/null
 
+# The service talks over the user's D-Bus, which a desktop has and a server image may not.
+dpkg -s dbus-user-session >/dev/null 2>&1 && echo "dbus-user-session was installed" ||
+    { echo "installing dbus-user-session"; apt-get install -y dbus-user-session >/dev/null; }
+
 user=agorpatest
 useradd -m "$user"
 loginctl enable-linger "$user"
 uid=$(id -u "$user")
+# On any failure, say why: the throwaway user's journal holds the service's own message.
+trap '[ $? = 0 ] || journalctl --no-pager -n 40 _UID="$uid" || true' EXIT
 ctl() { runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user "$@"; }
 for _ in $(seq 30); do
     if ctl show-environment >/dev/null 2>&1; then break; fi
