@@ -10,6 +10,9 @@ use std::time::Duration;
 /// How often the window asks while it is open.
 const EVERY: Duration = Duration::from_secs(3);
 
+/// The installed launcher's file name: GNOME shows its name and icon for a window with this ID.
+const APP_ID: &str = "org.cax.Agorpa";
+
 /// A request to the service, sent from the window's thread to the worker's.
 enum Ask {
     Refresh,
@@ -31,6 +34,8 @@ fn main() -> Result<(), slint::PlatformError> {
         return Ok(());
     }
     let ui = AppWindow::new()?;
+    // Needs the platform AppWindow::new() started, and must come before the window shows.
+    slint::set_xdg_app_id(APP_ID)?;
     let (send, hear) = mpsc::channel::<Ask>();
     // What the last look said, so a setting can step from its current value.
     let last: Arc<Mutex<Option<Fetched>>> = Arc::default();

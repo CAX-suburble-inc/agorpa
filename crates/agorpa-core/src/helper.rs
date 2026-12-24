@@ -34,14 +34,16 @@ impl Level {
 }
 
 /// An app ID as GNOME gives it, or nothing: only a desktop file name is kept, so
-/// no other text can ride along.
+/// no other text can ride along. AGORPA's own window counts as nothing, so it is never
+/// listed, suggested or focused on.
 pub fn desktop_id(sent: &str) -> &str {
     let plain = sent.len() <= 128
         && sent.ends_with(".desktop")
         && sent
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "._-+".contains(c));
-    if plain { sent } else { "" }
+    let own = matches!(sent, "org.cax.Agorpa.desktop" | "agorpa-window.exe.desktop");
+    if plain && !own { sent } else { "" }
 }
 
 #[cfg(test)]
@@ -70,6 +72,8 @@ mod tests {
         }
         for text in [
             "",
+            "org.cax.Agorpa.desktop",
+            "agorpa-window.exe.desktop",
             "window:12",
             "Secret report - gedit",
             "/home/x/secret.desktop",
