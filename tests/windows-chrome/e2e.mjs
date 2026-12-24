@@ -291,7 +291,8 @@ try {
     check(await askSleep(tone) === 'Audible' && await forceSleep(tone) === 'refused-audible', 'audible tab');
     passed('a tab playing sound is refused, by the service and by the extension');
   }
-  const pinned = tab('');
+  const pinnedId = await worker.evaluate(async () => (await chrome.tabs.query({ pinned: true }))[0]?.id); // another tab has no domain either
+  const pinned = tabs().find(t => t.id === pinnedId);
   check(pinned && await askSleep(pinned) === 'NoDomain' && await forceSleep(pinned, 'pinned.test') === 'refused-protected', 'pinned tab');
   passed('a pinned tab is not offered and the extension refuses it too');
   const recent = tab('one.test');
