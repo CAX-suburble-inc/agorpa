@@ -2,9 +2,9 @@
 # Prints one line per check (PASS or FAIL) and exits 1 if any failed.
 # Usage: packaging\windows\test-installer.ps1 -Installer target\windows\agorpa-setup-0.1.0.exe [-ExpectTray]
 # -ExpectTray: the tray program must be installed and the autostart entry must exist.
-# Starts nothing of AGORPA. The only processes it starts are throwaway copies of ping.exe renamed
-# agorpad.exe / agorpa-chrome-host.exe / agorpa-mcp.exe (to prove the installer refuses to continue
-# and kills nothing), and it stops those itself.
+# The only processes it starts are throwaway copies of ping.exe renamed like AGORPA's programs (to
+# prove the installer refuses to continue and kills nothing), which it stops itself, and, with
+# -ExpectTray, the installed tray (to prove an upgrade starts it again), which the uninstall quits.
 param(
     [Parameter(Mandatory = $true)][string]$Installer,
     [switch]$ExpectTray
@@ -46,6 +46,25 @@ function WithFake([string]$name, [scriptblock]$body) {
         $child.WaitForExit(5000) | Out-Null
     }
 }
+# Like Run, but does not also wait for what the installer started (Start-Process -Wait would).
+function RunAlone([string]$exe, [string[]]$arguments) {
+    $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru -WindowStyle Hidden
+    $null = $p.Handle # or ExitCode stays empty
+    if (-not $p.WaitForExit(120000)) { throw "$exe did not finish" }
+    return $p.ExitCode
+}
+function Ids([string]$name) { @(Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object { $_.Id }) }
+# True once $name runs as a process other than $before, within 30 s.
+function Restarted([string]$name, $before) {
+    foreach ($i in 1..30) {
+        $now = Ids $name
+        if ($now.Count -and -not ($now | Where-Object { $before -contains $_ })) { return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+# A tray quit before it has connected (it waits 2 s first) leaves the service running.
+function Settle { Start-Sleep -Seconds 10 }
 function RegDefault([string]$path) { (Get-Item -LiteralPath "HKCU:\$path" -ErrorAction Stop).GetValue('') }
 function RegValue([string]$path, [string]$name) { (Get-ItemProperty -LiteralPath "HKCU:\$path" -ErrorAction Stop).$name }
 function Gone([string]$path) { -not (Test-Path -LiteralPath $path) }
@@ -139,6 +158,7 @@ Check 'Start menu shortcut' { Test-Path $shortcut }
 $code = Run $installer @('/S', "/D=$dir")
 Check 'upgrade over an existing install exits 0' { if ($code -ne 0) { throw "exit code $code" } }
 Check 'files still there after upgrade' { Test-Path (Join-Path $dir 'agorpad.exe') }
+Check 'upgrade with AGORPA off starts nothing' { -not (Get-Process -Name agorpad, agorpa-tray -ErrorAction SilentlyContinue) }
 
 # 3b. Upgrade and uninstall are refused while Chrome's host program runs; nothing is removed or killed.
 WithFake 'agorpa-chrome-host.exe' {
@@ -153,10 +173,35 @@ WithFake 'agorpa-chrome-host.exe' {
     Check 'the running agorpa-chrome-host.exe was not killed' { -not $child.HasExited }
 }
 
+# 3c. An upgrade over a running AGORPA starts it again, and so does a refused one.
+if ($ExpectTray) {
+    Start-Process -FilePath (Join-Path $dir 'agorpa-tray.exe') -WindowStyle Hidden
+    Check 'the installed tray starts the service' { (Restarted 'agorpa-tray' @()) -and (Restarted 'agorpad' @()) }
+    Settle
+    $tray = Ids 'agorpa-tray'; $service = Ids 'agorpad'
+    $code = RunAlone $installer @('/S', "/D=$dir")
+    Check 'upgrade over a running AGORPA exits 0' { if ($code -ne 0) { throw "exit code $code" } }
+    Check 'upgrade started the tray and service again' { (Restarted 'agorpa-tray' $tray) -and (Restarted 'agorpad' $service) }
+    Settle
+    WithFake 'agorpa-window.exe' {
+        param($child)
+        $tray = Ids 'agorpa-tray'; $service = Ids 'agorpad'
+        $code = RunAlone $installer @('/S', "/D=$dir")
+        Check 'upgrade refused while agorpa-window.exe runs (exit code 3)' { if ($code -ne 3) { throw "exit code $code" } }
+        Check 'refused upgrade started the tray and service again' { (Restarted 'agorpa-tray' $tray) -and (Restarted 'agorpad' $service) }
+        Check 'the running agorpa-window.exe was not killed' { -not $child.HasExited }
+    }
+    Settle
+    Check 'AGORPA is running before the uninstall' { (Ids 'agorpa-tray').Count -and (Ids 'agorpad').Count }
+}
+
 # 4. Silent uninstall. _?= keeps the uninstaller in place so that we can wait for it.
 Remove-Item $log -ErrorAction SilentlyContinue
-$code = Run (Join-Path $dir 'uninstall.exe') @('/S', "_?=$dir")
+$code = RunAlone (Join-Path $dir 'uninstall.exe') @('/S', "_?=$dir")
 Check 'silent uninstall exits 0' { if ($code -ne 0) { throw "exit code $code" } }
+Check 'uninstall quit AGORPA and did not start it again' { Start-Sleep -Seconds 3; -not (Get-Process -Name agorpad, agorpa-tray -ErrorAction SilentlyContinue) }
+# Later installs wait for everything they start (-Wait): with AGORPA still up they would hang.
+if (Get-Process -Name agorpad, agorpa-tray -ErrorAction SilentlyContinue) { Write-Host 'FAIL AGORPA is still running; stopping here'; exit 1 }
 foreach ($f in $programs + 'LICENSE', 'THIRD-PARTY.txt', 'org.cax.agorpa.json', 'chrome-helper') {
     Check "file removed: $f" { Gone (Join-Path $dir $f) }
 }

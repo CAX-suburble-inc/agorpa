@@ -127,6 +127,7 @@ jobs:
           if (-not $?) { throw 'build-installer failed' }
           if (-not (Test-Path "target/windows/agorpa-setup-${{ needs.version.outputs.version }}.exe")) { throw 'installer file name does not match the version' }
       - name: Silent install, check, upgrade, uninstall
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $installer = (Get-ChildItem target/windows/agorpa-setup-*.exe).FullName

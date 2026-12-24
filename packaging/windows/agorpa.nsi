@@ -51,6 +51,17 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 CAX"
 
 Var NoAutostart
 Var DeleteData
+Var TrayWasRunning
+
+; Start the tray again if this setup asked a running one to quit; it starts the service.
+!macro RESTART_TRAY un
+  ${If} $TrayWasRunning = 1
+  ${AndIf} ${FileExists} "$INSTDIR\agorpa-tray.exe"
+    Push "Starting the AGORPA tray again."
+    Call ${un}Log
+    Exec '"$INSTDIR\agorpa-tray.exe"'
+  ${EndIf}
+!macroend
 
 !define MUI_ABORTWARNING
 !ifdef EULA
@@ -210,6 +221,7 @@ Function ${un}QuitApp
   ${If} $0 <> 0
     Push "Asking the AGORPA tray to quit (WM_CLOSE)."
     Call ${un}Log
+    StrCpy $TrayWasRunning 1
     System::Call 'user32::PostMessageW(p r0, i 0x10, p 0, p 0) i .r1'
   ${EndIf}
   StrCpy $2 0
@@ -224,6 +236,7 @@ Function ${un}QuitApp
     ${If} $2 >= 10
       StrCpy $R8 "FAILED: $1 is still running after 10 seconds. Nothing was changed. Quit AGORPA from its tray icon, then run this again."
       StrCpy $R9 "AGORPA is still running ($1).$\r$\n$\r$\nQuit it from its icon in the tray (near the clock), then run this again. Nothing was changed."
+      !insertmacro RESTART_TRAY "${un}"
       Call ${un}Refuse
     ${EndIf}
     Sleep 1000
@@ -312,6 +325,7 @@ Section "-AGORPA" SecMain
     Push "FAILED: could not write the native-messaging manifest (convert $3, write $6)."
     Call Log
     MessageBox MB_OK|MB_ICONSTOP "AGORPA could not write its Chrome manifest." /SD IDOK
+    !insertmacro RESTART_TRAY ""
     SetErrorLevel 4
     Quit
   ${EndIf}
@@ -339,6 +353,7 @@ Section "-AGORPA" SecMain
   WriteRegDWORD HKCU "${UNKEY}" "EstimatedSize" $0
   Push "Installed ${VERSION} to $INSTDIR"
   Call Log
+  !insertmacro RESTART_TRAY ""
 SectionEnd
 
 !ifdef WITH_TRAY

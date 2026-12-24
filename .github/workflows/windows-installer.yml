@@ -36,6 +36,7 @@ jobs:
           "EXPECT_TRAY=$tray" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       # No artifact upload: in a public repository anyone could download the paid installer.
       - name: Silent install, check, upgrade, uninstall
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $installer = (Get-ChildItem target/windows/agorpa-setup-*.exe).FullName

@@ -43,6 +43,7 @@ The installer offers Chrome nothing: the user loads the installed `chrome-helper
 ## Build and CI
 
 - `packaging\windows\build-installer.ps1 -BinDir target\release [-RequireTray] [-ThirdParty <file>]` writes `target\windows\agorpa-setup-<version>.exe`. NSIS 3.08 is needed (`choco install nsis --version=3.08`). `-RequireTray` fails the build if `agorpa-tray.exe` is missing; the CI workflow passes it automatically once `crates/agorpa-tray` exists.
+- An install over a running copy asks the tray to quit, then starts it again (also when it then refuses, for example with the window open). A copy that was not running stays off.
 - `.github/workflows/windows-installer.yml` (runner `windows-2022`) builds, then runs `packaging\windows\test-installer.ps1`: refuses (exit code 3, kills nothing) while a throwaway `agorpad.exe`, `agorpa-chrome-host.exe` or `agorpa-mcp.exe` runs, for install, upgrade and uninstall; silent install, every file, manifest, registry value and shortcut, upgrade over the install, silent uninstall (everything gone, user data kept), `/NOAUTOSTART`, `/DELETEDATA`; the normal self-deleting uninstaller (waits up to 30 s for the folder and registry entry to disappear); `/D=` at an existing non-empty folder (the unrelated files survive); a folder named with a space, an e with a diaeresis, Japanese characters and an emoji (the manifest is read as strict UTF-8, parsed, and its `path` must exist). It also prints Defender's scan result of the installer as information only.
 
 ## Not verified
