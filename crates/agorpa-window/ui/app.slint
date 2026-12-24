@@ -306,7 +306,7 @@ export component AppWindow inherits Window {
     // program chose for this system; step-kind says which screen (1 welcome, 2 GNOME
     // helper, 3 Chrome, 4 start at login, 5 done).
     in-out property <int> first-run: 0;
-    in property <int> step-kind: 1;
+    in-out property <int> step-kind: 1;
     in property <int> step-total: 5;
     in property <bool> on-windows;
     in-out property <string> step-note;
@@ -592,6 +592,20 @@ export component AppWindow inherits Window {
                         Label { text: "Licence and terms: https://cax-suburble-inc.github.io/terms.html"; color: Theme.muted; wrap: word-wrap; }
                         Label { text: "Privacy: https://cax-suburble-inc.github.io/privacy.html"; color: Theme.muted; wrap: word-wrap; }
                         Label { text: "Support: uragor000@gmail.com"; color: Theme.muted; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: start;
+                            ActionButton {
+                                text: "Run setup again";
+                                width: 160px;
+                                clicked => {
+                                    root.helper-done = false;
+                                    root.chrome-done = false;
+                                    root.step-note = "";
+                                    root.step-kind = 1;
+                                    root.first-run = 1;
+                                }
+                            }
+                        }
                     }
                 }
                 Card {

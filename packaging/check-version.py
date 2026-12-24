@@ -2,7 +2,7 @@
 """One version number for the whole product: `[workspace.package] version` in the root Cargo.toml.
 
   python3 -I packaging/check-version.py                 check that everything agrees
-  python3 -I packaging/check-version.py --tag v0.1.0    ...and that a pushed git tag matches too
+  python3 -I packaging/check-version.py --tag v0.1.0    ...and that a pushed git tag matches too (or v0.1.0-rc1)
   python3 -I packaging/check-version.py --set 0.2.0     write the new number everywhere (see bump-version.sh)
 
 Rules are in docs/release/versioning.md. Exit status 0 = consistent, 1 = something disagrees.
@@ -105,8 +105,10 @@ def problems(root, tag=None):
     script = (root / "packaging/build-deb.sh").read_text()
     if "Cargo.toml" not in script or re.search(r"version=\$\{version:-\d", script):
         bad.append("packaging/build-deb.sh: must take the version from Cargo.toml, with no number of its own")
-    if tag is not None and tag != f"v{v}":
-        bad.append(f"git tag {tag} does not match Cargo.toml version {v} (expected v{v})")
+    # A release candidate may be tagged without bumping Cargo.toml: vX.Y.Z-rc1 or -rc.1.
+    rc = "" if "-" in v else r"(-rc\.?\d+)?"
+    if tag is not None and not re.fullmatch(f"v{re.escape(v)}{rc}", tag):
+        bad.append(f"git tag {tag} does not match Cargo.toml version {v} (expected v{v} or v{v}-rcN)")
     return bad
 
 

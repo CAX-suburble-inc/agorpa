@@ -52,6 +52,13 @@ class Check(unittest.TestCase):
         self.assertEqual(cv.problems(self.root, f"v{v}"), [])
         self.assertTrue(any("git tag" in p for p in cv.problems(self.root, "v9.9.9")))
 
+    def test_a_release_candidate_tag_is_accepted(self):
+        v = cv.cargo_version(self.root)
+        for tag in (f"v{v}-rc1", f"v{v}-rc.12"):
+            self.assertEqual(cv.problems(self.root, tag), [], tag)
+        for tag in (f"v{v}-rc", f"v{v}-beta1", f"v{v}rc1", f"v{v}-rc1x", "v9.9.9-rc1"):
+            self.assertTrue(cv.problems(self.root, tag), tag)
+
     def test_a_crate_with_its_own_version_is_caught(self):
         toml = next((self.root / "crates").glob("*/Cargo.toml"))
         toml.write_text(toml.read_text().replace("version.workspace = true", 'version = "0.0.1"'))

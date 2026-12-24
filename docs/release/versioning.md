@@ -38,7 +38,7 @@ It edits Cargo.toml, Cargo.lock, the Chrome manifest, the GNOME `version-name` a
 
 ## The check
 
-`python3 -I packaging/check-version.py` fails when any of those disagree, or when a crate has its own version, or when `packaging/build-deb.sh` stops reading the number from Cargo.toml. With `--tag v0.1.0` it also fails when the tag differs from Cargo.toml. CI runs it on every push (`.github/workflows/version.yml`) and for every pushed `v*` tag. Its own tests: `python3 -I -m unittest discover -s packaging -p 'test_*.py'`.
+`python3 -I packaging/check-version.py` fails when any of those disagree, or when a crate has its own version, or when `packaging/build-deb.sh` stops reading the number from Cargo.toml. With `--tag v0.1.0` it also fails when the tag differs from Cargo.toml (a candidate suffix, `v0.1.0-rc1`, is allowed). CI runs it on every push (`.github/workflows/version.yml`) and for every pushed `v*` tag. Its own tests: `python3 -I -m unittest discover -s packaging -p 'test_*.py'`.
 
 ## Releasing
 

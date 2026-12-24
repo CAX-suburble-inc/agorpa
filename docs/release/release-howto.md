@@ -19,7 +19,8 @@ git push origin main
 git push origin v0.1.0
 ```
 
-The tag must match the Cargo.toml version exactly (`v0.1.0` for `0.1.0`); the release workflow stops with a clear message if it does not.
+The tag must match the Cargo.toml version (`v0.1.0` for `0.1.0`); the release workflow stops with a clear message if it does not.
+To try a build first, tag a release candidate (`v0.1.0-rc1`): the same build into a draft marked pre-release. Its files still carry the number `0.1.0`, so to put the final `.deb` over a candidate use `sudo apt install --reinstall ./agorpa_0.1.0_amd64.deb`.
 To rehearse without a tag: Actions, "release", "Run workflow". It builds everything and prints the checksums in the log, but keeps no files and creates no release (files in a public repository's artifacts could be downloaded by anyone).
 
 ## 3. Wait for the build

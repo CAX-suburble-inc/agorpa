@@ -27,11 +27,10 @@ jobs:
           [ -n "$version" ] || { echo "no version in Cargo.toml"; exit 1; }
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             tag=$GITHUB_REF_NAME
-            [ "$tag" = "v$version" ] || { echo "tag $tag does not match Cargo.toml version $version"; exit 1; }
           else
             tag="v$version-dryrun"
           fi
-          # The other agent's checker (if merged) also compares the package files, About text and notes.
+          # The package files must agree, and a tag must be vX.Y.Z or a candidate vX.Y.Z-rcN.
           python3 -I packaging/check-version.py
           if [ "${GITHUB_REF_TYPE:-}" = tag ]; then python3 -I packaging/check-version.py --tag "$GITHUB_REF_NAME"; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -43,8 +42,10 @@ jobs:
         run: |
           notes="docs/release/RELEASE-NOTES-${{ steps.v.outputs.version }}.md"
           [ -f "$notes" ] || { echo "no $notes in this commit"; exit 1; }
-          gh release create "${{ steps.v.outputs.tag }}" --draft --verify-tag \
-            --title "AGORPA ${{ steps.v.outputs.version }}" --notes-file "$notes"
+          tag="${{ steps.v.outputs.tag }}"
+          pre=; case $tag in *-rc*) pre=--prerelease ;; esac
+          gh release create "$tag" --draft $pre --verify-tag \
+            --title "AGORPA ${tag#v}" --notes-file "$notes"
 
   # Same steps as the "deb" job in ci.yml: the oldest supported Ubuntu, so the package links its libraries.
   deb:
