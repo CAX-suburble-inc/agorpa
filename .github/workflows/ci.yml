@@ -134,6 +134,8 @@ jobs:
           done
           # Nothing in the package may be writable by anyone but root.
           if find /usr/lib/agorpa /usr/share/agorpa /usr/share/gnome-shell/extensions/agorpa@cax.local /usr/share/gnome-shell/extensions/agorpa@cax-suburble-inc.github.io -perm /022 | grep .; then exit 1; fi
+      - name: Installing and upgrading leave the service in the right state
+        run: sudo AGORPA_THROWAWAY=1 packaging/test-upgrade.sh target/deb/agorpa_*_amd64.deb
       - name: Removing it leaves nothing behind
         run: |
           sudo apt-get purge -y agorpa

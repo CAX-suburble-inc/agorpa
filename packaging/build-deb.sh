@@ -103,12 +103,13 @@ Description: AGORPA by CAX: room for what you're doing
  Runs on your computer; nothing leaves it.
 CONTROL
 
-# Stops a running service politely before the files go, for each signed-in user.
+# Stops a running service politely before the files go, for each signed-in user. Not on
+# upgrade: it keeps running until postinst restarts it.
 cat >"$stage/DEBIAN/prerm" <<'PRERM'
 #!/bin/sh
 set -e
 case "$1" in
-remove|purge|upgrade)
+remove|purge)
     for uid in $(ls /run/user 2>/dev/null); do
         user=$(getent passwd "$uid" | cut -d: -f1) || continue
         [ -n "$user" ] || continue
@@ -121,10 +122,31 @@ exit 0
 PRERM
 chmod 0755 "$stage/DEBIAN/prerm"
 
+# After an install or upgrade, for each signed-in user: read the new unit, restart a
+# running service, and start it where it is set to start at login (earlier packages
+# stopped it on upgrade). Users signed out get all this at their next sign-in.
+cat >"$stage/DEBIAN/postinst" <<'POSTINST'
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+for uid in $(ls /run/user 2>/dev/null); do
+    user=$(getent passwd "$uid" | cut -d: -f1) || continue
+    [ -n "$user" ] || continue
+    as_user() {
+        runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+            systemctl --user "$@" >/dev/null 2>&1
+    }
+    as_user daemon-reload || continue
+    as_user --no-block try-restart agorpad.service || true
+    if as_user is-enabled agorpad.service; then as_user --no-block start agorpad.service || true; fi
+done
+exit 0
+POSTINST
+
 # Nothing group- or world-writable, whatever the builder's umask was.
 find "$stage" -type d -exec chmod 0755 {} +
 find "$stage" -type f ! -perm -u+x -exec chmod 0644 {} +
-chmod 0755 "$stage/DEBIAN" "$stage/DEBIAN/prerm"
+chmod 0755 "$stage/DEBIAN" "$stage/DEBIAN/prerm" "$stage/DEBIAN/postinst"
 mkdir -p "$out"
 fakeroot dpkg-deb --build "$stage" "$out/agorpa_${version}_amd64.deb" >/dev/null
 echo "built $out/agorpa_${version}_amd64.deb"
