@@ -46,7 +46,8 @@ const exe = name => path.join(bin, name);
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 const env = {
   ...process.env,
-  AGORPA_SOCKET: path.join(work, 'run', 'agorpa.sock'),
+  // Like a real install, the socket's folder is named agorpa: the service refuses to reuse any other.
+  AGORPA_SOCKET: path.join(work, 'agorpa', 'agorpa.sock'),
   LOCALAPPDATA: path.join(work, 'local'),
   APPDATA: path.join(work, 'roaming'),
   AGORPA_TEST_TRIAL: '1',
